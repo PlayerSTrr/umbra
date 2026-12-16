@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101211">
+<meta name="description" content="UMBRA: un archivo visual de mundos imaginarios, ruinas y paisajes de fantasía oscura.">
+<title>UMBRA · Archivo de mundos</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="#inicio" aria-label="Umbra, inicio"><span class="sigil" aria-hidden="true"><i></i></span><span class="brand-name">UMBRA<span>ARCHIVO DE MUNDOS</span></span></a>
+  <nav aria-label="Navegación principal">
+    <button class="nav-link selected" id="nav-collection">Colección</button>
+    <button class="nav-link" id="nav-favorites"><span aria-hidden="true" class="heart-mini">♡</span> <span>Favoritos</span> <span class="count" id="fav-count">0</span></button>
+  </nav>
+</header>
+<main id="inicio">
+  <section class="hero" aria-label="Obra destacada">
+    <div class="hero-inner">
+      <p class="eyebrow"><span class="line"></span> FANTASÍA OSCURA · ARCHIVO VISUAL</p>
+      <h1>Entre ruinas<br> <em>y sombras.</em></h1>
+      <p class="hero-copy">Un viaje por lugares que el tiempo olvidó. Descubre mundos imaginarios en los que la belleza sobrevive a la decadencia.</p>
+      <div class="hero-actions"><button id="explore" class="primary">Explorar colección</button><button id="surprise" class="secondary"><span aria-hidden="true">✧</span> Sorpréndeme</button></div>
+    </div>
+    <button id="featured" class="hero-credit" aria-label="Ver Basílica del último amanecer"><span>OBRA DESTACADA</span><strong>Basílica del último amanecer</strong><span class="zoom">⤢</span></button>
+  </section>
+  <section id="coleccion" class="collection">
+    <div class="section-top">
+      <div><p class="section-kicker">EXPLORA EL ARCHIVO</p><h2 id="section-title">La colección</h2></div>
+      <p id="section-desc">Cada imagen, un fragmento de una historia que nunca fue contada.</p>
+    </div>
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="Filtrar por tema">
+        <button data-filter="Todos" class="filter active" aria-pressed="true">Todos</button>
+        <button data-filter="Paisajes" class="filter" aria-pressed="false">Paisajes</button>
+        <button data-filter="Arquitectura" class="filter" aria-pressed="false">Arquitectura</button>
+        <button data-filter="Personajes" class="filter" aria-pressed="false">Personajes</button>
+      </div>
+      <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Buscar en el archivo" aria-label="Buscar obras"></label>
+    </div>
+    <div class="result-bar"><span id="result-count" role="status" aria-live="polite"></span><button id="clear" hidden class="text-button">Limpiar filtros</button></div>
+    <div class="gallery" id="gallery"></div>
+    <div id="empty" class="empty" hidden><span aria-hidden="true">◇</span><h3 id="empty-title"></h3><p id="empty-desc"></p><button id="empty-action" class="secondary">Explorar colección</button></div>
+  </section>
+  <footer><a class="brand footer-brand" href="#inicio"><span class="sigil" aria-hidden="true"><i></i></span> UMBRA</a><p>Arte visual de un universo imaginario · Imágenes originales de fantasía creadas con IA.</p><button id="top" class="text-button">Volver arriba ↑</button></footer>
+</main>
+<dialog id="lightbox" aria-labelledby="modal-title">
+  <div class="modal-shell">
+    <button id="close-modal" class="circle modal-close" aria-label="Cerrar imagen">×</button>
+    <div class="modal-image-container">
+      <img id="modal-image" alt="">
+      <button id="previous" class="circle modal-prev" aria-label="Obra anterior">‹</button>
+      <button id="next" class="circle modal-next" aria-label="Obra siguiente">›</button>
+    </div>
+    <div class="modal-content">
+      <div class="modal-info"><p id="modal-category" class="section-kicker"></p><h2 id="modal-title"></h2><p id="modal-description"></p><p class="modal-position" id="modal-position"></p></div>
+      <div class="modal-actions"><button id="modal-favorite" class="secondary"></button><a id="download" class="text-button" download>Descargar imagen</a></div>
+    </div>
+  </div>
+</dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
