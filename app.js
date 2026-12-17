@@ -1,6 +1,11 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const glyphs={
+ up:'M12 21V4m-7 8 7-9 7 9M8 17l4-4 4 4',
+ Todos:'M12 2l5 5-5 5-5-5ZM7 12l5 5-5 5-5-5Zm10 0 5 5-5 5-5-5Z',
+ Paisajes:'M1 20 9 6l5 9 3-5 6 10ZM6 12l3 1 2-3M17 3a2 2 0 1 0 .1 0',
+ Arquitectura:'M3 21h18M5 21V9l7-7 7 7v12m-10 0v-7q0-3 3-5 3 2 3 5v7M3 5v7m18-7v7',
+ Personajes:'M2 22q1-5 7-6l3 4 3-4q6 1 7 6M6 13V8q1-5 6-6 5 1 6 6v5l-4 2V9l4-2M6 7l4 2v6Z',
  heart:'M12 21C10 19 2 14 2 8.5A5.5 5.5 0 0 1 12 5a5.5 5.5 0 0 1 10 3.5C22 14 14 19 12 21Z',
  book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
  expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
@@ -27,13 +32,13 @@ const routeStory=a=>'#historia/'+encodeURIComponent(a.id);
 const origin=a=>a.game==='Universo UMBRA'?'Ilustración con IA':'Fotografía virtual';
 for(const [key,base] of Object.entries({instagram:'https://www.instagram.com/',tiktok:'https://www.tiktok.com/@'})){
  const user=redes[key]?.replace(/^@/,'');
- if(user)$('social').insertAdjacentHTML('beforeend','<a target="_blank" rel="noopener noreferrer" aria-label="'+key+' de UMBRA" href="'+base+encodeURIComponent(user)+'">'+icon(key)+' @'+esc(user)+'</a>');
+ if(user)$('social').insertAdjacentHTML('beforeend','<a target="_blank" rel="noopener noreferrer" aria-label="'+key+' de UMBRA" href="'+base+encodeURIComponent(user)+'">'+icon(key)+'<span><small>'+(key==='instagram'?'Instagram':'TikTok')+'</small>@'+esc(user)+'</span>'+icon('next')+'</a>');
 }
 function get(k,f){try{return JSON.parse(localStorage.getItem('umbra-'+k))??f}catch{return f}}
 function put(k,v){try{localStorage.setItem('umbra-'+k,JSON.stringify(v))}catch{}}
 const favorites=new Set(get('favorites',[]).filter(id=>artworks.some(a=>a.id===id)));
 const seen=new Set(get('read',[]));
-let sound=get('sound',false),audio,last=-1,notice;
+let sound=get('sound',false),audio,bus,notice;
 function toast(s){
  const t=$('toast');t.textContent=s;t.classList.add('visible');
  clearTimeout(notice);notice=setTimeout(()=>t.classList.remove('visible'),2100)
@@ -42,27 +47,60 @@ function audioLabel(){
  const b=$('audio');b.innerHTML=icon(sound?'sound':'mute');b.title=sound?'Silenciar sonido':'Activar sonido';
  b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',sound)
 }
-function chime(accent=false){
+
+const notes={
+ on:[392,587,784],off:[587,392],open:[294,440,659],close:[330,220],
+ save:[523,659,988],remove:[659,494],next:[440,554],previous:[554,440],
+ story:[330,494,587],world:[247,370],read:[494,740],copy:[880,659],
+ surprise:[294,392,587,880],correct:[523,784,1047],reveal:[392,330],
+ download:[494,370,247],up:[440,660,880],nav:[370],explore:[262,392],
+ Todos:[330],Paisajes:[440],Arquitectura:[294],Personajes:[392],
+ social:[587,740],reset:[262],order:[494],home:[196,392],favorites:[523,784]
+};
+function chime(key){
  if(!sound)return;
  try{
   audio??=new (window.AudioContext||window.webkitAudioContext)();
   if(audio.state==='suspended')audio.resume();
-  const t=audio.currentTime;if(t-last<.14)return;last=t;
-  (accent?[523.25,783.99]:[392]).forEach((hz,i)=>{
-   const o=audio.createOscillator(),g=audio.createGain(),start=t+i*.08;
-   o.frequency.value=hz;g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(.027,start+.018);
-   g.gain.exponentialRampToValueAtTime(.0001,start+(accent?.74:.32));
-   o.connect(g).connect(audio.destination);o.start(start);o.stop(start+.8)
+  const t=audio.currentTime;
+  if(bus)bus.gain.setTargetAtTime(0,t,.012);
+  bus=audio.createGain();bus.connect(audio.destination);
+  notes[key].forEach((hz,i)=>{
+   const o=audio.createOscillator(),g=audio.createGain(),start=t+i*.067;
+   o.frequency.value=hz;g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(.024,start+.015);
+   g.gain.exponentialRampToValueAtTime(.0001,start+(key==='off'?.18:.44));
+   o.connect(g).connect(bus);o.start(start);o.stop(start+.46)
   })
  }catch{sound=false;audioLabel();toast('Sonido no disponible en este navegador')}
 }
 audioLabel();
-$('audio').onclick=()=>{sound=!sound;put('sound',sound);audioLabel();toast(sound?'Sonido activado':'Sonido desactivado');chime(true)};
+$('audio').onclick=()=>{
+ if(sound){chime('off');sound=false}else{sound=true;chime('on')}
+ put('sound',sound);audioLabel();toast(sound?'Sonido activado':'Sonido desactivado')
+};
 document.addEventListener('click',e=>{
- const b=e.target.closest('button,a');if(!b||b.id==='audio')return;
- if(b.matches('.art-favorite,#modal-favorite,.primary,.teaser,.tale,.world'))chime(true);
- else if(b.matches('.nav-link,.art-image,.filter,#surprise,#next,#previous'))chime()
+ const b=e.target.closest('button,a');if(!b)return;
+ const key=b.dataset.filter||({explore:'explore',share:'copy',done:'read',up:'up',download:'download',clear:'reset','empty-action':'reset','nav-favorites':'favorites',exit:'close'})[b.id];
+ if(key)chime(key);
+ else if(b.closest('#social'))chime('social');
+ else if(b.matches('a[href^="#historia"]'))chime('story');
+ else if(b.matches('a[href^="#mundo"]'))chime('world');
+ else if(b.matches('.brand'))chime('home');
+ else if(b.matches('.nav-link'))chime('nav');
 },true);
+$('up').onclick=()=>{
+ document.querySelector('.nav .brand').focus({preventScroll:true});
+ window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+};
+const views=new Map(get('views',[]));
+const count=a=>views.get(a.id)||0;
+$('order').onchange=()=>{chime('order');render()};
+for(const b of document.querySelectorAll('.filter')){
+ const topic=b.dataset.filter;
+ const file=artworks.find(a=>a.category===topic)?.file||'basilica.webp';
+ const img=new Image();img.alt='';img.src=file;
+ b.innerHTML=icon(topic)+'<span>'+topic+'</span>';b.prepend(img)
+}
 let mode='',game='',query='',category='Todos',visible=[],items=[],index=0;
 const dialog=$('lightbox'),special=$('special');
 function favLabel(b,a,compact){
@@ -72,20 +110,27 @@ function favLabel(b,a,compact){
  b.title=(active?'Quitar de favoritos':'Añadir a favoritos');b.setAttribute('aria-label',b.title+' · '+a.name)
 }
 function toggle(a){
+ chime(favorites.has(a.id)?'remove':'save');
  if(favorites.has(a.id))favorites.delete(a.id);else favorites.add(a.id);
  put('favorites',[...favorites]);$('fav-count').textContent=favorites.size;
- if(mode==='favoritos')render();
+ if(!dialog.open)render();
  for(const b of document.querySelectorAll('.art-favorite'))if(b.dataset.id===a.id)favLabel(b,a,true);
  if(dialog.open)favLabel($('modal-favorite'),a,false)
 }
 function card(a){
  const el=document.createElement('article');el.className='artwork';
- el.innerHTML='<button class="art-image" aria-label="Ver '+esc(a.name)+'"><img loading="lazy" alt="'+esc(a.alt)+'" src="'+esc(a.file)+'"><span class="view-label">'+icon('expand')+'</span></button><button class="art-favorite"></button><div class="art-meta"><p class="art-category"><a href="'+routeGame(a.game)+'">'+esc(a.game)+'</a> · '+esc(a.category)+'</p><h3><button>'+esc(a.name)+'</button></h3><p class="summary">'+esc(a.description.split('. ')[0].replace(/\.$/,'')+'.')+'</p>'+(a.story?'<a class="reading" href="'+routeStory(a)+'">'+icon('book')+' Leer historia</a>':'')+'</div>';
- const b=el.querySelector('.art-favorite');b.dataset.id=a.id;favLabel(b,a,true);b.onclick=()=>toggle(a);
+ el.innerHTML='<button class="art-image" aria-label="Ver '+esc(a.name)+'"><img loading="lazy" alt="'+esc(a.alt)+'" src="'+esc(a.file)+'"><span class="view-label">'+icon('expand')+'</span></button><div class="art-meta"><h3><button>'+esc(a.name)+'</button></h3></div>';
+ if(category==='Todos'){
+  const b=document.createElement('button');b.className='art-favorite';b.dataset.id=a.id;
+  favLabel(b,a,true);b.onclick=()=>toggle(a);el.append(b)
+ }
  el.querySelectorAll('.art-image,h3 button').forEach(btn=>btn.onclick=()=>openImage(a,visible));return el
 }
 function render(){
  visible=artworks.filter(a=>(mode!=='favoritos'||favorites.has(a.id))&&(!game||game===a.game)&&(category==='Todos'||a.category===category)&&norm([a.name,a.game,a.category,a.description].join(' ')).includes(norm(query.trim())));
+ const order=$('order').value;
+ if(order!=='original')visible.sort((a,b)=>(order==='personal'&&Number(favorites.has(b.id))-Number(favorites.has(a.id)))||count(b)-count(a));
+ $('hint').textContent=order==='original'?'Orden original del archivo':order==='views'?'Según tus vistas en este navegador':favorites.size||views.size?'Tus favoritas primero, luego las que más ves':'Selección inicial · Se adapta a tus favoritos y vistas';
  $('gallery').replaceChildren(...visible.map(card));
  $('result-count').textContent=visible.length+(visible.length===1?' obra':' obras');
  $('clear').hidden=category==='Todos'&&!query;
@@ -98,24 +143,71 @@ function render(){
 }
 function reset(){category='Todos';query='';$('search').value='';render()}
 function show(){
- const a=items[index];$('modal-image').src=a.file;$('modal-image').alt=a.alt;
+ const a=items[index];
+ views.set(a.id,count(a)+1);put('views',[...views]);$('modal-image').src=a.file;$('modal-image').alt=a.alt;
  $('modal-title').textContent=a.name;$('modal-category').textContent=a.game+' · '+origin(a);
- $('modal-description').textContent=a.description;$('modal-position').textContent=(index+1)+' de '+items.length;
+ $('modal-category').hidden=category!=='Todos';$('modal-position').textContent=(index+1)+' de '+items.length;
  $('download').href=a.file;$('download').download='UMBRA-'+a.id+'.'+a.file.split('.').pop();
- $('read').hidden=!a.story;$('read').href=routeStory(a);$('read').innerHTML=icon('book')+' Leer historia';
  $('previous').hidden=$('next').hidden=items.length<2;favLabel($('modal-favorite'),a,false);dialog.scrollTop=0
 }
-function openImage(a,all){items=all;index=items.indexOf(a);show();dialog.showModal();document.body.style.overflow='hidden'}
-function step(n){if(items.length>1){index=(index+items.length+n)%items.length;show()}}
+function openImage(a,all){chime("open");items=all;index=items.indexOf(a);show();dialog.showModal();document.body.style.overflow='hidden'}
+function step(n){if(items.length>1){chime(n>0?"next":"previous");index=(index+items.length+n)%items.length;show()}}
 $('previous').onclick=()=>step(-1);$('next').onclick=()=>step(1);
-$('close-modal').onclick=()=>dialog.close();$('modal-favorite').onclick=()=>toggle(items[index]);
-dialog.onclose=()=>document.body.style.overflow='';
-dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+$('close-modal').onclick=()=>{chime('close');dialog.close()};$('modal-favorite').onclick=()=>toggle(items[index]);
+dialog.onclose=()=>{
+ document.body.style.overflow='';
+ if(!$('coleccion').hidden){
+  const focused=document.activeElement.closest('.artwork');
+  const id=focused?.querySelector('img')?.getAttribute('src');
+  render();
+  if(id)Array.from($('gallery').querySelectorAll('img')).find(i=>i.getAttribute('src')===id)?.parentElement.focus({preventScroll:true})
+ }
+};
+dialog.oncancel=()=>chime('close');
+dialog.onclick=e=>{if(e.target===dialog)$('close-modal').click()};
 dialog.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}};
 let touchX; $('modal-image').ontouchstart=e=>touchX=e.touches[0].clientX;
 $('modal-image').ontouchend=e=>{const dx=e.changedTouches[0].clientX-touchX;if(Math.abs(dx)>55)step(dx<0?1:-1)};
 $('featured').onclick=()=>openImage(artworks.find(a=>a.id==='basilica'),artworks);
-$('surprise').onclick=()=>openImage(artworks[Math.floor(Math.random()*artworks.length)],artworks);
+const riddle=$('riddle');
+let deck=[],target;
+function shuffle(list){
+ const copy=list.slice();
+ for(let i=copy.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]]
+ }
+ return copy
+}
+function challenge(){
+ if(!deck.length){
+  deck=shuffle(artworks);
+  if(deck.length>1&&deck.at(-1)===target)deck.unshift(deck.pop())
+ }
+ target=deck.pop();chime('surprise');
+ $('clue').src=target.file;$('clue').alt='Fragmento ampliado de una obra de UMBRA';
+ riddle.classList.remove('solved');
+ $('question').textContent='¿Qué obra se esconde aquí?';
+ $('solution').hidden=true;$('options').hidden=false;
+ const others=shuffle(artworks.filter(a=>a!==target)).slice(0,2);
+ $('options').replaceChildren(...shuffle([target,...others]).map(a=>{
+  const b=document.createElement('button');b.className='secondary';b.textContent=a.name;
+  b.onclick=()=>{
+   const win=a===target;chime(win?'correct':'reveal');
+   $('question').textContent=win?'¡La reconociste!':'El detalle pertenece a…';
+   $('answer').textContent=target.name+' · '+target.game;
+   riddle.classList.add('solved');$('clue').alt=target.alt;
+   $('options').hidden=true;$('solution').hidden=false;$('replay').focus({preventScroll:true})
+  };return b
+ }));
+ if(!riddle.open)riddle.showModal();else $('exit').focus();
+ riddle.scrollTop=0
+}
+$('surprise').onclick=$('replay').onclick=challenge;
+$('exit').onclick=()=>riddle.close();
+riddle.oncancel=()=>chime('close');
+riddle.onclick=e=>{if(e.target===riddle)$('exit').click()};
+$('full').onclick=()=>{riddle.close();openImage(target,[target])};
+
 $('explore').onclick=()=>location.hash='coleccion';
 $('clear').onclick=reset;$('empty-action').onclick=()=>{if(mode==='favoritos'&&!favorites.size)location.hash='coleccion';else reset()};
 $('search').oninput=e=>{query=e.target.value;render()};
@@ -134,14 +226,14 @@ function library(){
 }
 function reader(a){
  const next=stories[(stories.indexOf(a)+1)%stories.length];
- special.innerHTML='<div class="reader"><a class="reading" href="#historias">'+icon('prev')+' Todas las historias</a><button class="panorama" aria-label="Ampliar imagen"><img src="'+esc(a.file)+'" alt="'+esc(a.alt)+'">'+icon('expand')+'</button><div class="prose"><a class="section-kicker" href="'+routeGame(a.game)+'">'+esc(a.game)+'</a><h2>'+esc(a.name)+'</h2><div class="byline">Relato original de UMBRA · '+origin(a)+'</div>'+a.story.split(/\n+/).map(p=>'<p>'+esc(p)+'</p>').join('')+'<div class="tail"><button class="text-button" id="share">'+icon('link')+' Copiar enlace</button><button class="secondary" id="done"></button></div><a class="more" href="'+routeStory(next)+'"><small>SIGUIENTE HISTORIA</small><h3>'+esc(next.name)+' '+icon('next')+'</h3></a></div></div>';
+ special.innerHTML='<div class="reader"><a class="reading" href="#historias">'+icon('prev')+' Todas las historias</a><button class="panorama" aria-label="Ampliar imagen"><img src="'+esc(a.file)+'" alt="'+esc(a.alt)+'">'+icon('expand')+'</button><div class="prose frame"><a class="section-kicker" href="'+routeGame(a.game)+'">'+esc(a.game)+'</a><h2>'+esc(a.name)+'</h2><div class="byline">Relato original de UMBRA · '+origin(a)+'</div>'+a.story.split(/\n+/).map(p=>'<p>'+esc(p)+'</p>').join('')+'<div class="tail"><button class="text-button" id="share">'+icon('link')+' Copiar enlace</button><button class="secondary" id="done"></button></div><a class="more" href="'+routeStory(next)+'"><small>SIGUIENTE HISTORIA</small><h3>'+esc(next.name)+' '+icon('next')+'</h3></a></div></div>';
  special.querySelector('.panorama').onclick=()=>openImage(a,[a]);
  const label=()=>{$('done').textContent=seen.has(a.id)?'Marcar como pendiente':'Marcar como leída'};label();
- $('done').onclick=()=>{if(seen.has(a.id))seen.delete(a.id);else seen.add(a.id);put('read',[...seen]);label();chime(true)};
+ $('done').onclick=()=>{if(seen.has(a.id))seen.delete(a.id);else seen.add(a.id);put('read',[...seen]);label()};
  $('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);toast('Enlace copiado')}catch{prompt('Copia el enlace de la historia',location.href)}}
 }
 function route(first=false){
- if(dialog.open)dialog.close();
+ if(dialog.open)dialog.close();if(riddle.open)riddle.close();category='Todos';
  let [page,key]=location.hash.slice(1).split('/');try{key=decodeURIComponent(key||'')}catch{key=''}
  mode=page||'inicio';game=mode==='mundo'&&games.includes(key)?key:'';
  const a=stories.find(a=>a.id===key);
@@ -153,15 +245,11 @@ function route(first=false){
  else{
  $('section-title').textContent=game||(mode==='favoritos'?'Tus favoritos':'La colección');
  $('kicker').innerHTML=game?'<a href="#mundos">‹ TODOS LOS MUNDOS</a>':'EXPLORA EL ARCHIVO';
- const preview=stories.find(a=>!game||a.game===game);
- $('teaser').hidden=!preview||mode==='favoritos';
- if(preview){$('teaser').querySelector('em').textContent=preview.name;$('teaser').href=game?routeStory(preview):'#historias'}
  reset()
  }
  document.title='UMBRA · '+(standalone?special.querySelector('h2').textContent:game||'Archivo de mundos');
  if(!first)window.scrollTo({top:0,behavior:'instant'})
 }
 window.onhashchange=()=>route();
-$('read').onclick=()=>dialog.close();
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&a.hash===location.hash){e.preventDefault();route()}});
 route(true)

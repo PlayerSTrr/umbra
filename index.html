@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#101211">
 <meta name="description" content="UMBRA: un archivo visual de mundos imaginarios, ruinas y paisajes de fantasía oscura.">
 <title>UMBRA · Archivo de mundos</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <link rel="icon" href="umbra.svg">
-<script src="archivo.js" defer></script>
-<script src="app.js?v=2" defer></script>
+<script src="archivo.js?v=3" defer></script>
+<script src="app.js?v=3" defer></script>
 </head>
 <body>
 <header class="nav">
@@ -36,23 +36,32 @@
   <section id="coleccion" class="collection">
     <div class="section-top">
       <div><div class="section-kicker" id="kicker">EXPLORA EL ARCHIVO</div><h2 id="section-title">La colección</h2></div>
-      <a class="teaser" href="#historias" id="teaser"><i data-icon="book"></i><span><small>HISTORIAS DEL ARCHIVO</small><em>La guardiana de las raíces</em></span><i data-icon="next"></i></a>
+      <label class="sort">Ordenar por <select id="order"><option value="personal">Para ti</option><option value="views">Más vistas por ti</option><option value="original">Orden del archivo</option></select></label>
     </div>
-    <div class="toolbar">
+    
       <div class="filters" role="group" aria-label="Filtrar por tema">
         <button data-filter="Todos" class="filter active" aria-pressed="true">Todos</button>
         <button data-filter="Paisajes" class="filter" aria-pressed="false">Paisajes</button>
         <button data-filter="Arquitectura" class="filter" aria-pressed="false">Arquitectura</button>
         <button data-filter="Personajes" class="filter" aria-pressed="false">Personajes</button>
       </div>
-      <label class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="Buscar en el archivo" aria-label="Buscar obras"></label>
+      <div class="toolbar"><span id="hint"></span><label class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="Buscar en el archivo" aria-label="Buscar obras"></label>
     </div>
     <div class="result-bar"><span id="result-count" role="status" aria-live="polite"></span><button id="clear" hidden class="text-button">Limpiar filtros</button></div>
     <div class="gallery" id="gallery"></div>
     <div id="empty" class="empty" hidden><span aria-hidden="true">◇</span><h3 id="empty-title"></h3><p id="empty-desc"></p><button id="empty-action" class="secondary">Explorar colección</button></div>
   </section>
-  <footer><a class="brand footer-brand" href="#inicio"><img src="umbra.svg" class="logo" alt="">UMBRA</a><div id="social"></div><a class="text-button" href="#inicio">Volver arriba</a></footer>
+  <aside class="network frame" aria-label="Redes de UMBRA"><div><div class="section-kicker">UMBRA EN REDES</div><h2>Fuera del archivo</h2><p>Más capturas de mis viajes por estos mundos.</p></div><div id="social"></div></aside>
+  <footer><a class="brand footer-brand" href="#inicio"><img src="umbra.svg" class="logo" alt="">UMBRA</a><button id="up" aria-label="Volver arriba" title="Volver arriba"><i data-icon="up"></i></button></footer>
 </main>
+<dialog id="riddle" aria-labelledby="question">
+ <button class="circle modal-close" aria-label="Cerrar reto" id="exit"><i data-icon="close"></i></button>
+ <div class="fragment"><img alt="" id="clue"></div>
+ <div class="challenge"><span class="section-kicker">EL OJO DE UMBRA</span>
+ <h2 id="question" aria-live="polite">¿Qué obra se esconde aquí?</h2>
+ <div id="options"></div><div id="solution" hidden><p id="answer"></p><button class="secondary" id="replay">Otro detalle</button> <button class="primary" id="full">Ver obra</button></div>
+ </div>
+</dialog>
 <dialog id="lightbox" aria-labelledby="modal-title">
   <div class="modal-shell">
     <button id="close-modal" class="circle modal-close" aria-label="Cerrar imagen">×</button>
@@ -62,8 +71,8 @@
       <button id="next" class="circle modal-next" aria-label="Obra siguiente">›</button>
     </div>
     <div class="modal-content">
-      <div class="modal-info"><p id="modal-category" class="section-kicker"></p><h2 id="modal-title"></h2><p id="modal-description"></p><p class="modal-position" id="modal-position"></p></div>
-      <div class="modal-actions"><a id="read" class="primary">Leer historia</a><button id="modal-favorite" class="secondary"></button><a id="download" class="text-button" download>Descargar imagen</a></div>
+      <div class="modal-info"><p id="modal-category" class="section-kicker"></p><h2 id="modal-title"></h2><p class="modal-position" id="modal-position"></p></div>
+      <div class="modal-actions"><button id="modal-favorite" class="secondary"></button><a id="download" class="text-button" download>Descargar imagen</a></div>
     </div>
   </div>
 </dialog>
