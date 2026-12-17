@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#101211">
 <meta name="description" content="UMBRA: un archivo visual de mundos imaginarios, ruinas y paisajes de fantasía oscura.">
 <title>UMBRA · Archivo de mundos</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <link rel="icon" href="umbra.svg">
-<script src="archivo.js?v=4" defer></script>
-<script src="app.js?v=41" defer></script>
+<script src="archivo.js?v=5" defer></script>
+<script src="app.js?v=5" defer></script>
 </head>
 <body>
 <header class="nav">
@@ -18,32 +18,32 @@
     <a href="#coleccion" class="nav-link path"><i data-icon="gallery"></i>Colección</a>
     <a href="#mundos" class="nav-link path"><i data-icon="globe"></i>Mundos</a>
     <a href="#historias" class="nav-link path"><i data-icon="book"></i>Historias</a>
-    <a id="nav-favorites" href="#favoritos" class="nav-link" aria-label="Favoritos"><i data-icon="heart"></i><span class="wide">Favoritos</span><span class="count" id="fav-count">0</span></a>
+    <a id="nav-favorites" href="#fragmentos" class="nav-link" aria-label="Fragmentos de almas" title="Fragmentos de almas"><i data-icon="star"></i><span class="wide">Fragmentos</span><span class="count" id="fav-count">0</span></a>
     <button class="nav-link" id="audio" aria-label="Activar sonido"></button>
   </nav>
 </header>
-<main>
-  <section id="inicio" class="hero" aria-label="Obra destacada">
+<div id="dust" aria-hidden="true"></div><main>
+  <section id="inicio" class="hero" aria-label="Portada">
     <div class="hero-inner">
       <p class="eyebrow"><span class="line"></span> FANTASÍA OSCURA · ARCHIVO VISUAL</p>
       <h1>Entre ruinas<br> <em>y sombras.</em></h1>
       <p class="hero-copy">Un viaje por lugares que el tiempo olvidó. Descubre mundos imaginarios en los que la belleza sobrevive a la decadencia.</p>
       <div class="hero-actions"><button id="explore" class="primary">Explorar colección</button><button id="surprise" class="secondary"><i data-icon="star"></i> Sorpréndeme</button></div>
     </div>
-    <button id="featured" class="hero-credit" aria-label="Ver Basílica del último amanecer"><span>OBRA DESTACADA</span><strong>Basílica del último amanecer</strong><i class="zoom" data-icon="expand"></i></button>
+    <button id="featured" class="hero-credit" aria-label="Ver Basílica del último amanecer"><span>SELECCIÓN EDITORIAL</span><strong>Basílica del último amanecer</strong><i class="zoom" data-icon="expand"></i></button>
   </section>
   <section id="letter" class="frame" aria-labelledby="letter-title">
  <div class="letter-copy"><div class="section-kicker">EL CORAZÓN DE UMBRA</div>
  <h2 id="letter-title">Lo que queda al volver</h2>
  <p>En mitad de una partida, a veces dejamos de avanzar. Hay una ventana encendida, un puente vacío, una silla junto al fuego. Guardamos esos lugares y escribimos sobre quienes pudieron habitarlos. Quizá encuentres en ellos un recuerdo tuyo.</p>
  <a class="reading" href="#historias"><i data-icon="book"></i> Entrar en las historias <i data-icon="next"></i></a></div>
- <div class="verse"><i data-icon="star"></i><blockquote id="verse" aria-live="polite"></blockquote><button class="text-button" id="another">Otra frase <i data-icon="next"></i></button></div>
+ <div class="verse"><i data-icon="star"></i><blockquote id="verse" aria-live="off"></blockquote><div class="turns"><button id="backVerse" aria-label="Frase anterior"><i data-icon="prev"></i></button><button id="pauseVerse" aria-label="Pausar frases"></button><button id="another" aria-label="Frase siguiente"><i data-icon="next"></i></button></div></div>
  </section>
  <section id="special"  hidden class="collection"></section>
   <section id="coleccion" hidden class="collection">
     <div class="section-top">
       <div><div class="section-kicker" id="kicker">EXPLORA EL ARCHIVO</div><h2 id="section-title">La colección</h2></div>
-      <label class="sort">Ordenar por <select id="order"><option value="personal">Para ti</option><option value="views">Más vistas por ti</option><option value="original">Orden del archivo</option></select></label>
+      <label class="sort">Ordenar por <select id="order"><option value="rank">Recomendadas</option><option value="views">Más vistas</option><option value="original">Orden del archivo</option></select></label>
     </div>
     
       <div class="filters" role="group" aria-label="Filtrar por tema">
@@ -74,12 +74,14 @@
     <button id="close-modal" class="circle modal-close" aria-label="Cerrar imagen">×</button>
     <div class="modal-image-container">
       <img id="modal-image" alt="">
+      <div class="zen-tools"><button id="caption" aria-label="Mostrar u ocultar frase" aria-pressed="false"><i data-icon="book"></i></button><button id="ambient" aria-label="Sonido"></button><button id="leave" aria-label="Salir de contemplación"><i data-icon="close"></i></button></div>
+      <p id="whisper" hidden></p>
       <button id="previous" class="circle modal-prev" aria-label="Obra anterior">‹</button>
       <button id="next" class="circle modal-next" aria-label="Obra siguiente">›</button>
     </div>
     <div class="modal-content">
-      <div class="modal-info"><p id="modal-category" class="section-kicker"></p><h2 id="modal-title"></h2><p class="modal-position" id="modal-position"></p></div>
-      <div class="modal-actions"><button hidden id="applaud" class="secondary"></button><button id="modal-favorite" class="secondary"></button><a id="download" class="text-button" download>Descargar imagen</a></div>
+      <div class="modal-info"><p id="modal-category" class="section-kicker"></p><h2 id="modal-title"></h2><p id="brief"></p><p class="modal-position" id="modal-position"></p></div>
+      <div class="modal-actions"><button id="applaud" class="love"></button><button id="contemplate"><i data-icon="expand"></i> Contemplar</button><a id="download" aria-label="Descargar imagen" title="Descargar imagen" download><i data-icon="down"></i></a></div>
     </div>
   </div>
 </dialog>
