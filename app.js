@@ -1,6 +1,8 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const glyphs={
+ gallery:'M3 5h18v15H3zM3 17l6-6 4 4 3-3 5 5M16 8a1 1 0 1 0 .1 0',
+ globe:'M12 2a10 10 0 1 1-.01 0M2 12h20M12 2q-9 10 0 20 9-10 0-20Z',
  up:'M12 21V4m-7 8 7-9 7 9M8 17l4-4 4 4',
  Todos:'M12 2l5 5-5 5-5-5ZM7 12l5 5-5 5-5-5Zm10 0 5 5-5 5-5-5Z',
  Paisajes:'M1 20 9 6l5 9 3-5 6 10ZM6 12l3 1 2-3M17 3a2 2 0 1 0 .1 0',
@@ -51,10 +53,10 @@ function audioLabel(){
 const notes={
  on:[392,587,784],off:[587,392],open:[294,440,659],close:[330,220],
  save:[523,659,988],remove:[659,494],next:[440,554],previous:[554,440],
- story:[330,494,587],world:[247,370],read:[494,740],copy:[880,659],
+ story:[330,494,587],world:[330,494],read:[494,740],copy:[880,659],
  surprise:[294,392,587,880],correct:[523,784,1047],reveal:[392,330],
- download:[494,370,247],up:[440,660,880],nav:[370],explore:[262,392],
- Todos:[330],Paisajes:[440],Arquitectura:[294],Personajes:[392],
+ download:[494,370,247],up:[440,660,880],nav:[294,440],explore:[294,440],
+ Todos:[294,440],Paisajes:[392,587],Arquitectura:[330,494],Personajes:[440,659],
  social:[587,740],reset:[262],order:[494],home:[196,392],favorites:[523,784]
 };
 function chime(key){
@@ -67,7 +69,7 @@ function chime(key){
   bus=audio.createGain();bus.connect(audio.destination);
   notes[key].forEach((hz,i)=>{
    const o=audio.createOscillator(),g=audio.createGain(),start=t+i*.067;
-   o.frequency.value=hz;g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(.024,start+.015);
+   o.frequency.value=hz;g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(.018,start+.024);
    g.gain.exponentialRampToValueAtTime(.0001,start+(key==='off'?.18:.44));
    o.connect(g).connect(bus);o.start(start);o.stop(start+.46)
   })
@@ -80,7 +82,7 @@ $('audio').onclick=()=>{
 };
 document.addEventListener('click',e=>{
  const b=e.target.closest('button,a');if(!b)return;
- const key=b.dataset.filter||({explore:'explore',share:'copy',done:'read',up:'up',download:'download',clear:'reset','empty-action':'reset','nav-favorites':'favorites',exit:'close'})[b.id];
+ const key=b.dataset.filter||({another:'story',explore:'explore',share:'copy',done:'read',up:'up',download:'download',clear:'reset','empty-action':'reset','nav-favorites':'favorites',exit:'close'})[b.id];
  if(key)chime(key);
  else if(b.closest('#social'))chime('social');
  else if(b.matches('a[href^="#historia"]'))chime('story');
@@ -143,7 +145,7 @@ function render(){
 }
 function reset(){category='Todos';query='';$('search').value='';render()}
 function show(){
- const a=items[index];
+ const a=items[index];syncLikes(a);
  views.set(a.id,count(a)+1);put('views',[...views]);$('modal-image').src=a.file;$('modal-image').alt=a.alt;
  $('modal-title').textContent=a.name;$('modal-category').textContent=a.game+' · '+origin(a);
  $('modal-category').hidden=category!=='Todos';$('modal-position').textContent=(index+1)+' de '+items.length;
@@ -169,6 +171,17 @@ dialog.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDef
 let touchX; $('modal-image').ontouchstart=e=>touchX=e.touches[0].clientX;
 $('modal-image').ontouchend=e=>{const dx=e.changedTouches[0].clientX-touchX;if(Math.abs(dx)>55)step(dx<0?1:-1)};
 $('featured').onclick=()=>openImage(artworks.find(a=>a.id==='basilica'),artworks);
+const phrases=[
+ 'Volví por el camino más largo. Era el único en el que todavía caminábamos juntos.',
+ 'Encendí la lámpara al anochecer. Por costumbre, la dejé en tu ventana.',
+ 'La casa ya no está. Aun así, al pasar por allí, bajo la voz.',
+ 'De aquel invierno solo recuerdo el calor de tus manos.',
+ 'Tardé años en olvidar tu voz. Bastó una campana para devolvérmela.'
+];
+let verse=0;
+function writeVerse(){$('verse').textContent='«'+phrases[verse]+'»'}
+writeVerse();
+$('another').onclick=()=>{verse=(verse+1)%phrases.length;writeVerse()};
 const riddle=$('riddle');
 let deck=[],target;
 function shuffle(list){
@@ -184,7 +197,10 @@ function challenge(){
   if(deck.length>1&&deck.at(-1)===target)deck.unshift(deck.pop())
  }
  target=deck.pop();chime('surprise');
- $('clue').src=target.file;$('clue').alt='Fragmento ampliado de una obra de UMBRA';
+ const clue=$('clue');
+ clue.style.visibility='hidden';
+ clue.onload=()=>{clue.style.visibility='visible'};
+ clue.src=target.file;$('clue').alt='Detalle de una obra de UMBRA';
  riddle.classList.remove('solved');
  $('question').textContent='¿Qué obra se esconde aquí?';
  $('solution').hidden=true;$('options').hidden=false;
@@ -238,9 +254,10 @@ function route(first=false){
  mode=page||'inicio';game=mode==='mundo'&&games.includes(key)?key:'';
  const a=stories.find(a=>a.id===key);
  const standalone=mode==='mundos'||mode==='historias'||(mode==='historia'&&a);
- $('inicio').hidden=mode!=='inicio';special.hidden=!standalone;$('coleccion').hidden=!!standalone;
+ $('letter').hidden=$('inicio').hidden=mode!=='inicio';special.hidden=!standalone;
+ $('coleccion').hidden=!!standalone||mode==='inicio';
  $('fav-count').textContent=favorites.size;
- document.querySelectorAll('nav a').forEach(b=>b.classList.toggle('selected',b.hash==='#'+(game?'mundos':mode==='historia'?'historias':mode==='inicio'?'coleccion':mode)));
+ document.querySelectorAll('nav a').forEach(b=>b.classList.toggle('selected',b.hash==='#'+(game?'mundos':mode==='historia'?'historias':mode)));
  if(mode==='mundos')worlds();else if(mode==='historias')library();else if(mode==='historia'&&a)reader(a);
  else{
  $('section-title').textContent=game||(mode==='favoritos'?'Tus favoritos':'La colección');
@@ -252,4 +269,30 @@ function route(first=false){
 }
 window.onhashchange=()=>route();
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&a.hash===location.hash){e.preventDefault();route()}});
+// Los favoritos son privados. Solo se habilitan reacciones con un servicio configurado.
+const likesConfig={url:'',key:''};
+let likesRequest=0;
+async function syncLikes(a,change=false){
+ const b=$('applaud'),seq=++likesRequest;
+ b.hidden=true;
+ if(!likesConfig.url||!likesConfig.key||!crypto.randomUUID)return;
+ try{
+  const storageKey='umbra-vote-'+a.id;
+  let token=localStorage.getItem(storageKey);
+  if(!token){token=crypto.randomUUID();localStorage.setItem(storageKey,token)}
+  const response=await fetch(likesConfig.url+'/rest/v1/rpc/umbra_reaccion',{
+   method:'POST',headers:{apikey:likesConfig.key,'Content-Type':'application/json'},
+   body:JSON.stringify({obra:a.id,clave:token,estado:change?b.getAttribute('aria-pressed')!=='true':null}),
+   signal:AbortSignal.timeout(7000)
+  });
+  if(!response.ok)throw Error();
+  const data=await response.json();
+  if(seq!==likesRequest)return;
+  b.setAttribute('aria-pressed',String(data.mio));
+  b.innerHTML=icon('heart',data.mio)+' Me gusta · '+Number(data.total);
+  b.hidden=false;
+  b.onclick=()=>{chime(data.mio?'remove':'save');syncLikes(a,true)};
+ }catch{if(seq===likesRequest)toast('Reacciones no disponibles. Vuelve a abrir la foto para reintentar.')}
+}
+
 route(true)

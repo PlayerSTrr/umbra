@@ -6,18 +6,18 @@
 <meta name="theme-color" content="#101211">
 <meta name="description" content="UMBRA: un archivo visual de mundos imaginarios, ruinas y paisajes de fantasía oscura.">
 <title>UMBRA · Archivo de mundos</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <link rel="icon" href="umbra.svg">
-<script src="archivo.js?v=3" defer></script>
-<script src="app.js?v=3" defer></script>
+<script src="archivo.js?v=4" defer></script>
+<script src="app.js?v=4" defer></script>
 </head>
 <body>
 <header class="nav">
   <a class="brand" href="#inicio" aria-label="Umbra, inicio"><img src="umbra.svg" class="logo" alt=""><span class="brand-name">UMBRA<span>ARCHIVO DE MUNDOS</span></span></a>
   <nav aria-label="Navegación principal">
-    <a href="#coleccion" class="nav-link">Colección</a>
-    <a href="#mundos" class="nav-link">Mundos</a>
-    <a href="#historias" class="nav-link">Historias</a>
+    <a href="#coleccion" class="nav-link path"><i data-icon="gallery"></i>Colección</a>
+    <a href="#mundos" class="nav-link path"><i data-icon="globe"></i>Mundos</a>
+    <a href="#historias" class="nav-link path"><i data-icon="book"></i>Historias</a>
     <a id="nav-favorites" href="#favoritos" class="nav-link" aria-label="Favoritos"><i data-icon="heart"></i><span class="wide">Favoritos</span><span class="count" id="fav-count">0</span></a>
     <button class="nav-link" id="audio" aria-label="Activar sonido"></button>
   </nav>
@@ -32,8 +32,15 @@
     </div>
     <button id="featured" class="hero-credit" aria-label="Ver Basílica del último amanecer"><span>OBRA DESTACADA</span><strong>Basílica del último amanecer</strong><i class="zoom" data-icon="expand"></i></button>
   </section>
-  <section id="special" hidden class="collection"></section>
-  <section id="coleccion" class="collection">
+  <section id="letter" class="frame" aria-labelledby="letter-title">
+ <div class="letter-copy"><div class="section-kicker">EL CORAZÓN DE UMBRA</div>
+ <h2 id="letter-title">Lo que queda al volver</h2>
+ <p>En mitad de una partida, a veces dejamos de avanzar. Hay una ventana encendida, un puente vacío, una silla junto al fuego. Guardamos esos lugares y escribimos sobre quienes pudieron habitarlos. Quizá encuentres en ellos un recuerdo tuyo.</p>
+ <a class="reading" href="#historias"><i data-icon="book"></i> Entrar en las historias <i data-icon="next"></i></a></div>
+ <div class="verse"><i data-icon="star"></i><blockquote id="verse" aria-live="polite"></blockquote><button class="text-button" id="another">Otra frase <i data-icon="next"></i></button></div>
+ </section>
+ <section id="special"  hidden class="collection"></section>
+  <section id="coleccion" hidden class="collection">
     <div class="section-top">
       <div><div class="section-kicker" id="kicker">EXPLORA EL ARCHIVO</div><h2 id="section-title">La colección</h2></div>
       <label class="sort">Ordenar por <select id="order"><option value="personal">Para ti</option><option value="views">Más vistas por ti</option><option value="original">Orden del archivo</option></select></label>
@@ -51,7 +58,7 @@
     <div class="gallery" id="gallery"></div>
     <div id="empty" class="empty" hidden><span aria-hidden="true">◇</span><h3 id="empty-title"></h3><p id="empty-desc"></p><button id="empty-action" class="secondary">Explorar colección</button></div>
   </section>
-  <aside class="network frame" aria-label="Redes de UMBRA"><div><div class="section-kicker">UMBRA EN REDES</div><h2>Fuera del archivo</h2><p>Más capturas de mis viajes por estos mundos.</p></div><div id="social"></div></aside>
+  <aside class="network frame" aria-label="Redes de UMBRA"><h2>Síguenos en nuestras redes</h2><div id="social"></div></aside>
   <footer><a class="brand footer-brand" href="#inicio"><img src="umbra.svg" class="logo" alt="">UMBRA</a><button id="up" aria-label="Volver arriba" title="Volver arriba"><i data-icon="up"></i></button></footer>
 </main>
 <dialog id="riddle" aria-labelledby="question">
@@ -72,7 +79,7 @@
     </div>
     <div class="modal-content">
       <div class="modal-info"><p id="modal-category" class="section-kicker"></p><h2 id="modal-title"></h2><p class="modal-position" id="modal-position"></p></div>
-      <div class="modal-actions"><button id="modal-favorite" class="secondary"></button><a id="download" class="text-button" download>Descargar imagen</a></div>
+      <div class="modal-actions"><button hidden id="applaud" class="secondary"></button><button id="modal-favorite" class="secondary"></button><a id="download" class="text-button" download>Descargar imagen</a></div>
     </div>
   </div>
 </dialog>

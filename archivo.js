@@ -1,6 +1,146 @@
 const redes = { instagram: "ply3r_", tiktok: "" };
 const artworks = [
   {
+    "id": "lotf-42",
+    "name": "La torre del eclipse",
+    "game": "Lords of the Fallen",
+    "category": "Arquitectura",
+    "file": "UMBRA_42.webp",
+    "description": "Un puente de piedra conduce a una torre bajo un eclipse y dos haces de luz.",
+    "alt": "Un puente de piedra conduce a una torre bajo un eclipse y dos haces de luz.",
+    "story": ""
+  },
+  {
+    "id": "lotf-2",
+    "name": "Donde termina el día",
+    "game": "Lords of the Fallen",
+    "category": "Personajes",
+    "file": "UMBRA_2.webp",
+    "description": "Un viajero contempla cinco agujas de roca bajo un cielo de cobre.",
+    "alt": "Un viajero contempla cinco agujas de roca bajo un cielo de cobre.",
+    "story": ""
+  },
+  {
+    "id": "lotf-7",
+    "name": "La procesión de las llamas",
+    "game": "Lords of the Fallen",
+    "category": "Arquitectura",
+    "file": "UMBRA_7.webp",
+    "description": "Una nave iluminada por braseros se abre hacia una estatua bajo luz fría.",
+    "alt": "Una nave iluminada por braseros se abre hacia una estatua bajo luz fría.",
+    "story": ""
+  },
+  {
+    "id": "lotf-53",
+    "name": "El invierno en llamas",
+    "game": "Lords of the Fallen",
+    "category": "Paisajes",
+    "file": "UMBRA_53.webp",
+    "description": "Columnas de fuego atraviesan la niebla sobre las murallas nevadas.",
+    "alt": "Columnas de fuego atraviesan la niebla sobre las murallas nevadas.",
+    "story": ""
+  },
+  {
+    "id": "lotf-47",
+    "name": "La reina de las espinas",
+    "game": "Lords of the Fallen",
+    "category": "Arquitectura",
+    "file": "UMBRA_47.webp",
+    "description": "Una estatua coronada de ramas se alza bajo nubes grises.",
+    "alt": "Una estatua coronada de ramas se alza bajo nubes grises.",
+    "story": ""
+  },
+  {
+    "id": "lotf-9",
+    "name": "A un paso del regreso",
+    "game": "Lords of the Fallen",
+    "category": "Personajes",
+    "file": "UMBRA_9.webp",
+    "description": "Un caballero observa el valle desde la boca de una cueva.",
+    "alt": "Un caballero observa el valle desde la boca de una cueva.",
+    "story": ""
+  },
+  {
+    "id": "lotf-32",
+    "name": "El claustro de la lluvia",
+    "game": "Lords of the Fallen",
+    "category": "Arquitectura",
+    "file": "UMBRA_32.webp",
+    "description": "Luz gris entre los arcos de una galería de piedra abandonada.",
+    "alt": "Luz gris entre los arcos de una galería de piedra abandonada.",
+    "story": ""
+  },
+  {
+    "id": "lotf-12",
+    "name": "Vigilia bajo tierra",
+    "game": "Lords of the Fallen",
+    "category": "Arquitectura",
+    "file": "UMBRA_12.webp",
+    "description": "Un círculo de velas alumbra un altar de huesos y signos en la roca.",
+    "alt": "Un círculo de velas alumbra un altar de huesos y signos en la roca.",
+    "story": ""
+  },
+  {
+    "id": "lotf-18",
+    "name": "El camino suspendido",
+    "game": "Lords of the Fallen",
+    "category": "Paisajes",
+    "file": "UMBRA_18.webp",
+    "description": "Una pasarela de madera bordea el precipicio frente a las agujas del valle.",
+    "alt": "Una pasarela de madera bordea el precipicio frente a las agujas del valle.",
+    "story": ""
+  },
+  {
+    "id": "lotf-49",
+    "name": "El precio del umbral",
+    "game": "Lords of the Fallen",
+    "category": "Arquitectura",
+    "file": "UMBRA_49.webp",
+    "description": "Dos figuras de piedra custodian una puerta oscura sobre una escalinata.",
+    "alt": "Dos figuras de piedra custodian una puerta oscura sobre una escalinata.",
+    "story": ""
+  },
+  {
+    "id": "lotf-28",
+    "name": "El custodio de la luz",
+    "game": "Lords of the Fallen",
+    "category": "Arquitectura",
+    "file": "UMBRA_28.webp",
+    "description": "Una estatua encapuchada sostiene un disco frente a un grupo de velas.",
+    "alt": "Una estatua encapuchada sostiene un disco frente a un grupo de velas.",
+    "story": ""
+  },
+  {
+    "id": "lotf-34",
+    "name": "El patio de hierro",
+    "game": "Lords of the Fallen",
+    "category": "Arquitectura",
+    "file": "UMBRA_34.webp",
+    "description": "Un sendero entre rejas y hojas secas conduce a un arco de piedra.",
+    "alt": "Un sendero entre rejas y hojas secas conduce a un arco de piedra.",
+    "story": ""
+  },
+  {
+    "id": "lotf-20",
+    "name": "La última brasa del bosque",
+    "game": "Lords of the Fallen",
+    "category": "Paisajes",
+    "file": "UMBRA_20.webp",
+    "description": "Unas escaleras entre peñascos suben hacia un arco iluminado por antorchas.",
+    "alt": "Unas escaleras entre peñascos suben hacia un arco iluminado por antorchas.",
+    "story": ""
+  },
+  {
+    "id": "lotf-24",
+    "name": "La fuente de las manos",
+    "game": "Lords of the Fallen",
+    "category": "Arquitectura",
+    "file": "UMBRA_24.webp",
+    "description": "Dos manos de piedra asoman bajo un ojo tallado en una fuente.",
+    "alt": "Dos manos de piedra asoman bajo un ojo tallado en una fuente.",
+    "story": ""
+  },
+  {
     "id": "estatua",
     "name": "La guardiana de las raíces",
     "game": "Lords of the Fallen",
