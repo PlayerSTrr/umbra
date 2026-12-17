@@ -258,35 +258,53 @@ const portals=[['historias','Historias','book','lotf-7'],['mundos','Mundos','glo
 document.querySelector('.filters').innerHTML=portals.map(([url,title,k,id])=>'<a href="#'+url+'" class="filter"><img alt="" src="'+esc(artworks.find(a=>a.id===id)?.file||artworks[0].file)+'">'+icon(k)+'<span>'+title+'</span></a>').join('');
 let mode='',game='',query='',category='Todos',visible=[],items=[],index=0;
 const dialog=$('lightbox'),special=$('special');
-let bed;
+let bed,bedTimer;
 function quietBed(){
  if(!bed)return;const old=bed;bed=null;
  old.gain.gain.setTargetAtTime(0,audio.currentTime,.12);
  old.nodes.forEach(o=>o.stop(audio.currentTime+.7))
 }
+let airBuffer;
 function ambience(){
- quietBed();if(!sound||!audio||!dialog.classList.contains('immersed'))return;
+ quietBed();if(!sound||!audio||document.hidden||!dialog.classList.contains('immersed'))return;
  const a=items[index],t=audio.currentTime,gain=audio.createGain(),nodes=[];
- bed={gain,nodes};gain.connect(audio.destination);gain.gain.value=0;gain.gain.setTargetAtTime(.105,t,.65);
- const root=voice(a)[0]/2;
- for(const ratio of [1,1.5,2.002]){
-  const o=audio.createOscillator(),vol=audio.createGain(),lfo=audio.createOscillator(),amp=audio.createGain();
-  o.frequency.value=root*ratio;lfo.frequency.value=.045*ratio;vol.gain.value=.036;amp.gain.value=.019;
-  lfo.connect(amp).connect(vol.gain);o.connect(vol).connect(gain);o.start();lfo.start();nodes.push(o,lfo)
+ bed={gain,nodes};gain.connect(audio.destination);gain.gain.value=0;gain.gain.setTargetAtTime(.14,t,.85);
+ if(!airBuffer){
+  airBuffer=audio.createBuffer(2,audio.sampleRate*8,audio.sampleRate);
+  for(let c=0;c<2;c++){const arr=airBuffer.getChannelData(c);for(let i=0;i<arr.length;i++)arr[i]=2*Math.random()-1}
  }
- const buf=audio.createBuffer(1,audio.sampleRate*5,audio.sampleRate),d=buf.getChannelData(0);
- for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
- const wind=audio.createBufferSource(),filter=audio.createBiquadFilter(),vol=audio.createGain();
- wind.buffer=buf;wind.loop=true;filter.type='lowpass';filter.frequency.value=voice(a)[2];vol.gain.value=.17;
- wind.connect(filter).connect(vol).connect(gain);wind.start();nodes.push(wind)
+ const z=zones.findIndex(zone=>zone[4].includes(a.id));
+ const [hz,speed,bright]=[[295,.074,840],[520,.17,2350],[410,.095,1350],[180,.23,960],[245,.05,650]][z]||[320,.09,810];
+ for(const [freq,rate,level] of [[hz,speed,.36],[bright,speed*2.23,.093]]){
+  const noise=audio.createBufferSource(),filter=audio.createBiquadFilter(),amp=audio.createGain(),lfo=audio.createOscillator(),mod=audio.createGain();
+  noise.buffer=airBuffer;noise.loop=true;filter.type='bandpass';filter.frequency.value=freq+voice(a)[2]*.08;filter.Q.value=1.1;
+  amp.gain.value=level;lfo.frequency.value=rate;mod.gain.value=level*.61;
+  lfo.connect(mod).connect(amp.gain);noise.connect(filter).connect(amp).connect(gain);noise.start(t,Math.random()*6);lfo.start();nodes.push(noise,lfo)
+ }
+ // Gotas, brasas y campanas lejanas con intervalos irregulares.
+ const loop=audio.createBuffer(2,audio.sampleRate*19,audio.sampleRate);
+ for(let i=0;i<[2,14,6,47,3][z];i++){
+  const start=Math.floor((1+Math.random()*15)*audio.sampleRate),span=[1.9,.23,.78,.06,2.5][z];
+  const hz=voice(a)[0]*[1.5,3,2,5,1][z]*[1,1.5,2][i%3],pan=Math.random();
+  for(let c=0;c<2;c++){
+   const wave=loop.getChannelData(c);
+   for(let j=0;j<audio.sampleRate*span;j++){
+    const u=j/audio.sampleRate,v=u/span;
+    const tone=z===3?Math.random()-.5:Math.sin(6.283*hz*u*(z===1?1+.35*v:1));
+    wave[start+j]+=tone*(c?pan:1-pan)*.055*Math.sin(Math.PI*Math.min(.5,v*9))*Math.exp(-6*v)
+   }
+  }
+ }
+ const fleck=audio.createBufferSource();fleck.buffer=loop;fleck.loop=true;fleck.connect(gain);fleck.start();nodes.push(fleck)
 }
+
 let hideTimer;
 function wake(){
  dialog.classList.remove('still');clearTimeout(hideTimer);
  if(dialog.classList.contains('immersed'))hideTimer=setTimeout(()=>dialog.classList.add('still'),3200)
 }
 function immerse(on){
- dialog.classList.toggle('immersed',on);wake();
+ dialog.classList.toggle('immersed',on);wake();if(on&&bus)bus.gain.setTargetAtTime(0,audio.currentTime,.06);
  if(on){
   discover(items[index]);ambience();
 
@@ -328,17 +346,32 @@ function reset(){category='Todos';query='';$('search').value='';render()}
 function show(){
  const a=items[index];visit(a);paint($('applaud'),a);
  $('modal-image').src=a.file;$('modal-image').alt=a.alt;
- dialog.style.setProperty('--ratio',a.file.startsWith('scene-')?2:16/9);
- if(!silentPreview)chime('photo',a);
+ rememberPlace(a);
+ if(items.length>1)for(const offset of [1,-1]){
+ const src=items[(index+offset+items.length)%items.length].file;
+ if(!warm.has(src)){const img=new Image();img.src=src;warm.set(src,img);if(warm.size>4)warm.delete(warm.keys().next().value)}
+ }
+ if(!silentPreview&&!dialog.classList.contains('immersed'))chime('photo',a);
  $('brief').textContent='«'+(a.fragment||a.description)+'»';$('brief').hidden=false;
  $('whisper').textContent='«'+(a.fragment||a.description)+'»';
- if(dialog.classList.contains('immersed')){discover(a);wake();ambience()}
+ if(dialog.classList.contains('immersed')){discover(a);wake();quietBed();clearTimeout(bedTimer);bedTimer=setTimeout(ambience,275)}
  $('modal-title').textContent=a.name;$('modal-category').textContent=a.game+' · '+origin(a);
  $('modal-category').hidden=category!=='Todos';$('modal-position').textContent=(index+1)+' de '+items.length;
  $('download').href=a.file;$('download').download='UMBRA-'+a.id+'.'+a.file.split('.').pop();
  $('previous').hidden=$('next').hidden=items.length<2;dialog.scrollTop=0
 }
+const warm=new Map();
 let silentPreview=false;
+let moving=get('motion7',!reduced.matches);
+function displayMotion(){
+ dialog.classList.toggle('moving',moving);
+ $('motion').innerHTML=icon(moving?'pause':'play');
+ $('motion').setAttribute('aria-label',moving?'Pausar movimiento':'Activar movimiento')
+}
+$('motion').onclick=()=>{moving=!moving;put('motion7',moving);displayMotion();wake()};
+displayMotion();
+dialog.addEventListener('selectstart',e=>e.preventDefault());
+dialog.addEventListener('mousedown',e=>{if(e.detail>1)e.preventDefault()});
 function openImage(a,all){
  silentPreview=mode==='fragmentos';items=all;index=items.indexOf(a);
  $('whisper').hidden=true;$('caption').setAttribute('aria-pressed','false');
@@ -347,7 +380,7 @@ function openImage(a,all){
 function step(n){if(items.length>1){index=(index+items.length+n)%items.length;show()}}
 $('previous').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('close-modal').onclick=()=>{if(!silentPreview)chime('close');dialog.close()};
-dialog.onclose=()=>{if(dialog.classList.contains('immersed'))immerse(false);document.body.style.overflow='';if(mode==='fragmentos')fragments()};
+dialog.onclose=()=>{if(dialog.classList.contains('immersed'))immerse(false);document.body.style.overflow='';if(mode==='fragmentos')fragments();if(mode==='bitacora')journal()};
 dialog.onclick=e=>{if(e.target===dialog&&!dialog.classList.contains('immersed'))$('close-modal').click()};
 dialog.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}};
 let touchX; $('modal-image').ontouchstart=e=>touchX=e.touches[0].clientX;
@@ -463,28 +496,107 @@ const faces=[
  ['estatua','La guardiana de las raíces','Antes de que el bosque cubriera el altar, guardó bajo la lengua la última semilla del valle. La primera raíz le abrió una sonrisa.'],
  ['caballero','El último peregrino','Lleva una campana sin badajo entre sus pocas pertenencias. Al cruzar la frontera de cada reino, la llena de agua y se la ofrece al primer animal del camino.']
 ];
-function people(){
- heading('Personajes','Retratos imaginados por UMBRA a partir de cada mundo.');
+const zones=[
+ ['Cumbres de Ceniza',23,26,'Los faros de la cordillera siguen encendidos, incluso bajo la nieve.', ['lotf-53','lotf-18','lotf-2','lotf-9']],
+ ['Ciudad del Eclipse',51,39,'En los patios se recoge la lluvia que cae de una torre sin techo.', ['lotf-42','lotf-34','lotf-32','lotf-24']],
+ ['Bosque de los Votos',79,31,'Cada promesa que se cumple deja una raíz al pie del altar.', ['estatua','lotf-47','lotf-20']],
+ ['Criptas de Ámbar',23,70,'Sigue la cera de las lámparas hasta la última puerta bajo la roca.', ['lotf-7','lotf-49','lotf-12','lotf-28']],
+ ['Tierras del Velo',72,71,'La niebla borra los caminos al amanecer. Los monasterios se encuentran de oído.', ['basilica','monasterio','santuario','caballero','catedral']]
+];
+const traveled=new Set(get('visited7',[]));
+function rememberPlace(a){
+ traveled.delete(a.id);traveled.add(a.id);put('visited7',[...traveled]);special.querySelectorAll('[data-place]').forEach(r=>{if(r.dataset.place===a.id)r.querySelector('em').textContent='✦'})
+}
+function people(key){
+ const selection=games.find(g=>g===key);
+ if(selection){
+  heading(selection,'Retratos originales de UMBRA');
+  const back=special.querySelector('a');back.href='#personajes';back.innerHTML=icon('prev')+' Todos los mundos';
+  const group=faces.filter(([id])=>fromId(id)?.game===selection);
+  for(const [id,title,text] of group)portrait(fromId(id),title,text,group.map(r=>fromId(r[0])));
+  return
+ }
+ heading('Personajes','Elige un mundo para conocer a quienes lo habitan.');
+ const gates=document.createElement('div');gates.className='gates';
  for(const g of games){
- const group=faces.filter(([id])=>fromId(id)?.game===g);
- if(!group.length)continue;
- special.insertAdjacentHTML('beforeend','<h3 class="group"><a href="'+routeGame(g)+'">'+esc(g)+icon('next')+'</a></h3>');
- for(const [id,title,text] of group)portrait(fromId(id),title,text,group.map(r=>fromId(r[0])))
- }}
+  const persons=faces.filter(([id])=>fromId(id)?.game===g);
+  if(!persons.length)continue;
+  const pool=persons.map(r=>fromId(r[0]));
+  gates.insertAdjacentHTML('beforeend','<a class="gate frame" href="#personajes/'+encodeURIComponent(g)+'"><div>'+[pool.at(-1),pool[0],pool[1]||pool[0]].map(a=>'<img alt="" src="'+esc(a.file)+'">').join('')+'</div>'+icon('Personajes')+'<h3>'+esc(g)+'</h3><small>'+persons.length+(persons.length===1?' retrato':' retratos')+' · Entrar ›</small></a>')
+ }
+ special.append(gates)
+}
+function journal(){
+ heading('Bitácora','Tu recorrido en este navegador. Abre un lugar para dejar aquí su huella.');
+ const pool=Array.from(traveled).reverse().map(fromId).filter(Boolean);
+ const grid=document.createElement('div');grid.className='gallery';
+ special.insertAdjacentHTML('beforeend','<div class="logbar"><span>'+pool.length+' / '+artworks.length+' lugares · '+seen.size+' relatos leídos</span><a class="reading" href="#mapa">Abrir mapa '+icon('globe')+'</a></div><progress aria-label="Lugares explorados" max="'+artworks.length+'" value="'+pool.length+'"></progress>');
+ if(pool.length){
+ special.insertAdjacentHTML('beforeend','<h3 class="group">Últimos lugares visitados</h3>');
+ pool.forEach(a=>{const el=card(a);el.querySelectorAll('.art-image,h3 button').forEach(b=>b.onclick=()=>openImage(a,pool));grid.append(el)});special.append(grid)
+ }
+ special.insertAdjacentHTML('beforeend','<a class="reading resume" href="#ecos">Frases de la portada '+icon('book')+'</a>')
+}
+function atlas(key){
+ const zone=zones.find(z=>z[0]===key);
+ heading('Mapa de los mundos','Geografía imaginada por UMBRA · Selecciona una región y descubre sus lugares.');
+ const board=document.createElement('div');board.className='atlas frame';
+ board.innerHTML='<div class="terrain"><div class="paper"></div><div class="marks"></div><div class="mapTools"><button aria-label="Alejar mapa">−</button><button aria-label="Centrar mapa">'+icon('globe')+'</button><button aria-label="Acercar mapa">+</button></div></div><div class="ledger"></div>';
+ special.append(board);
+ const paper=board.querySelector('.paper'),marks=board.querySelector('.marks'),terrain=board.querySelector('.terrain'),side=board.querySelector('.ledger');
+ let zoom=1,x=50,y=50,drag;
+ const anchors=[[0,0],[-10,-10],[10,-9],[-9,10],[10,10]];
+ const list=zone?zone[4].map(fromId):zones;
+ const dots=[];
+ function position(){
+  const clamp=n=>Math.max(50/zoom,Math.min(100-50/zoom,n));
+  x=clamp(x);y=clamp(y);
+  paper.style.transform='translate('+(50-x*zoom)+'%,'+(50-y*zoom)+'%) scale('+zoom+')';
+  dots.forEach(([node,u,v])=>{node.style.left=(50+(u-x)*zoom)+'%';node.style.top=(50+(v-y)*zoom)+'%'})
+ }
+ function center(){
+  zoom=zone?2.32:1;x=zone?zone[1]:50;y=zone?zone[2]:50;position()
+ }
+ function adjust(n){zoom=Math.max(1,Math.min(3.4,zoom+n));position()}
+ const controls=board.querySelectorAll('.mapTools button');
+ controls[0].onclick=()=>adjust(-.4);controls[1].onclick=center;controls[2].onclick=()=>adjust(.4);
+ terrain.onpointerdown=e=>{
+  if(e.target.closest('button,a')||zoom===1)return;
+  terrain.setPointerCapture(e.pointerId);drag=[x,y,e.clientX,e.clientY];board.classList.add('dragging')
+ };
+ terrain.onpointermove=e=>{if(!drag)return;x=drag[0]+100*(drag[2]-e.clientX)/terrain.clientWidth/zoom;y=drag[1]+100*(drag[3]-e.clientY)/terrain.clientHeight/zoom;position()};
+ terrain.onlostpointercapture=()=>{drag=null;board.classList.remove('dragging')};
+ side.innerHTML=zone?'<a class="reading" href="#mapa">'+icon('prev')+' Regiones</a><h3>'+zone[0]+'</h3><p>'+zone[3]+'</p>':'<small>ATLAS · I</small><h3>Cinco regiones</h3>';
+ const detail=document.createElement('div');detail.className='siteNote';
+ function focusSite(i){
+  const a=list[i];
+  board.querySelectorAll('[data-pin]').forEach(el=>el.classList.toggle('chosen',el.dataset.pin==i));
+  detail.innerHTML='<button class="openSite" aria-label="Ver '+esc(a.name)+'"><img alt="" src="'+esc(a.file)+'"><span>Ver imagen '+icon('expand')+'</span></button><p>«'+esc(a.fragment)+'»</p>'+(a.story?'<a class="reading" href="'+routeStory(a)+'">Leer historia '+icon('book')+'</a>':'');
+  detail.querySelector('button').onclick=()=>openImage(a,list)
+ }
+ list.forEach((obj,i)=>{
+  const tag=zone?'button':'a',title=zone?obj.name:obj[0],num='0'+(i+1);
+  const point=document.createElement(tag),row=document.createElement(tag);
+  if(!zone){row.href=point.href='#mapa/'+encodeURIComponent(title)}
+  else{point.onclick=row.onclick=()=>{focusSite(i);chime('world')}}
+  point.className='pin';row.className='loc';point.dataset.pin=row.dataset.pin=i;
+  point.setAttribute('aria-label',title);point.title=title;
+  point.innerHTML='<b>'+num+'</b><span>'+esc(title)+'</span>';
+  if(zone)row.dataset.place=obj.id;row.innerHTML='<small>'+num+'</small>'+esc(title)+'<em>'+(zone?(traveled.has(obj.id)?'✦':'◇'):obj[4].length+' ›')+'</em>';
+  marks.append(point);side.append(row);
+  dots.push([point,zone?zone[1]+anchors[i][0]:obj[1],zone?zone[2]+anchors[i][1]:obj[2]])
+ });
+ if(zone){side.append(detail);focusSite(0)}
+ else side.insertAdjacentHTML('beforeend','<p>Acerca el mapa y arrastra para explorar. La brújula central restablece la vista.</p>');
+ center()
+}
+
 function relics(){
  heading('Reliquias','Pequeñas leyendas originales sobre objetos que sobrevivieron a sus dueños.');
  const relic=[['lotf-24','La fuente de las manos','El agua dejó de correr hace siglos. Al amanecer todavía se forman gotas en la punta de los dedos.'],['lotf-28','El disco del custodio','Los mineros aprendían a distinguir el mediodía por la sombra que la llama trazaba en su relieve.'],['lotf-12','La vela del fondo','Cada viajero enciende una vela con la llama de la anterior. Nadie recuerda quién bajó primero.']];
  for(const [id,name,text] of relic)portrait(fromId(id),name,text,relic.map(r=>fromId(r[0])))
 }
-function walks(){
- heading('Rutas','Tres paradas por camino. Abre la primera imagen y avanza con las flechas o desliza el dedo.');
- for(const [name,ids] of [['De la lluvia al eclipse',['lotf-34','lotf-32','lotf-42']],['El fuego bajo la piedra',['lotf-12','lotf-28','lotf-7']],['Donde nace la niebla',['monasterio','santuario','basilica']]]){
- const pool=ids.map(fromId);
- special.insertAdjacentHTML('beforeend','<h3 class="group">'+name+'</h3>');
- const grid=document.createElement('div');grid.className='gallery';
- pool.forEach((a,i)=>{const el=card(a);el.querySelectorAll('.art-image,h3 button').forEach(b=>b.onclick=()=>openImage(a,pool));el.querySelector('h3 button').textContent='0'+(i+1)+' · '+a.name;grid.append(el)});
- special.append(grid)
- }}
+
 function echoes(){
  heading('Ecos','Frases de la portada para llevar contigo. Elige una para copiarla.');
  const grid=document.createElement('div');grid.className='souls';
@@ -495,7 +607,7 @@ function echoes(){
  grid.append(b)
  }special.append(grid)
 }
-const extras={personajes:people,reliquias:relics,rutas:walks,ecos:echoes};
+const extras={personajes:people,reliquias:relics,mapa:atlas,bitacora:journal,ecos:echoes};
 
 function library(){
  special.innerHTML='<p class="section-kicker">RELATOS ORIGINALES · UMBRA</p><h2>Historias del archivo</h2><p class="progress">'+stories.filter(a=>seen.has(a.id)).length+' de '+stories.length+' leídas en este navegador</p>'+themes()+games.map(g=>{
@@ -524,14 +636,14 @@ function reader(a){
 function route(first=false){
  if(dialog.open)dialog.close();if(riddle.open)riddle.close();category='Todos';
  let [page,key]=location.hash.slice(1).split('/');try{key=decodeURIComponent(key||'')}catch{key=''}
- if(page==='favoritos')page='coleccion';mode=page||'inicio';game=mode==='mundo'&&games.includes(key)?key:'';
+ if(page==='rutas')page='mapa';if(page==='favoritos')page='coleccion';mode=page||'inicio';game=mode==='mundo'&&games.includes(key)?key:'';
  const a=stories.find(a=>a.id===key);
  const standalone=Object.hasOwn(extras,mode)||mode==='fragmentos'||mode==='mundos'||mode==='historias'||(mode==='historia'&&a);
  $('letter').hidden=$('inicio').hidden=mode!=='inicio';special.hidden=!standalone;
  $('coleccion').hidden=!!standalone||mode==='inicio';
  fragmentsNav(); if(!['historia','historias'].includes(mode))theme='Todas';
  document.querySelectorAll('nav a').forEach(b=>b.classList.toggle('selected',b.hash==='#'+(game?'mundos':mode==='historia'?'historias':mode)));
- if(Object.hasOwn(extras,mode))extras[mode]();else if(mode==='fragmentos')fragments();else if(mode==='mundos')worlds();else if(mode==='historias')library();else if(mode==='historia'&&a)reader(a);
+ if(Object.hasOwn(extras,mode))extras[mode](key);else if(mode==='fragmentos')fragments();else if(mode==='mundos')worlds();else if(mode==='historias')library();else if(mode==='historia'&&a)reader(a);
  else{
  $('section-title').textContent=game||'La colección';
  $('kicker').innerHTML=game?'<a href="#mundos">‹ TODOS LOS MUNDOS</a>':'EXPLORA EL ARCHIVO';
