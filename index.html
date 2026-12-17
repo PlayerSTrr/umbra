@@ -6,18 +6,18 @@
 <meta name="theme-color" content="#101211">
 <meta name="description" content="UMBRA: un archivo visual de mundos imaginarios, ruinas y paisajes de fantasía oscura.">
 <title>UMBRA · Archivo de mundos</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <link rel="icon" href="umbra.svg">
-<script src="archivo.js?v=5" defer></script>
-<script src="app.js?v=5" defer></script>
+<script src="archivo.js?v=6" defer></script>
+<script src="app.js?v=6" defer></script>
 </head>
 <body>
 <header class="nav">
   <a class="brand" href="#inicio" aria-label="Umbra, inicio"><img src="umbra.svg" class="logo" alt=""><span class="brand-name">UMBRA<span>ARCHIVO DE MUNDOS</span></span></a>
   <nav aria-label="Navegación principal">
     <a href="#coleccion" class="nav-link path"><i data-icon="gallery"></i>Colección</a>
-    <a href="#mundos" class="nav-link path"><i data-icon="globe"></i>Mundos</a>
-    <a href="#historias" class="nav-link path"><i data-icon="book"></i>Historias</a>
+    <a href="#rutas" class="nav-link path"><i data-icon="Paisajes"></i>Rutas</a>
+    <a href="#ecos" class="nav-link path"><i data-icon="book"></i>Ecos</a>
     <a id="nav-favorites" href="#fragmentos" class="nav-link" aria-label="Fragmentos de almas" title="Fragmentos de almas"><i data-icon="star"></i><span class="wide">Fragmentos</span><span class="count" id="fav-count">0</span></a>
     <button class="nav-link" id="audio" aria-label="Activar sonido"></button>
   </nav>
@@ -46,14 +46,8 @@
       <label class="sort">Ordenar por <select id="order"><option value="rank">Recomendadas</option><option value="views">Más vistas</option><option value="original">Orden del archivo</option></select></label>
     </div>
     
-      <div class="filters" role="group" aria-label="Filtrar por tema">
-        <button data-filter="Todos" class="filter active" aria-pressed="true">Todos</button>
-        <button data-filter="Paisajes" class="filter" aria-pressed="false">Paisajes</button>
-        <button data-filter="Arquitectura" class="filter" aria-pressed="false">Arquitectura</button>
-        <button data-filter="Personajes" class="filter" aria-pressed="false">Personajes</button>
-      </div>
-      <div class="toolbar"><span id="hint"></span><label class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="Buscar en el archivo" aria-label="Buscar obras"></label>
-    </div>
+      <div class="filters" aria-label="Secciones de la colección"></div>
+<div class="toolbar"><span id="hint"></span><label class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="Buscar en el archivo" aria-label="Buscar obras"></label>
     <div class="result-bar"><span id="result-count" role="status" aria-live="polite"></span><button id="clear" hidden class="text-button">Limpiar filtros</button></div>
     <div class="gallery" id="gallery"></div>
     <div id="empty" class="empty" hidden><span aria-hidden="true">◇</span><h3 id="empty-title"></h3><p id="empty-desc"></p><button id="empty-action" class="secondary">Explorar colección</button></div>

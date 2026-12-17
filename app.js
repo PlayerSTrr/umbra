@@ -1,3 +1,4 @@
+
 'use strict';
 const $=id=>document.getElementById(id);
 const glyphs={
@@ -60,26 +61,69 @@ const notes={
  Todos:[294,440],Paisajes:[392,587],Arquitectura:[330,494],Personajes:[440,659],
  social:[587,740],reset:[262],order:[494],home:[196,392],favorites:[523,784]
 };
-function chime(key){
- if(!sound)return;
+// Frecuencia, intervalo, resonancia del aire y duración de cada escena.
+const timbres={
+ 'lotf-42':[147,1.5,440,2.6], 'lotf-2':[196,1.25,830,2.4],
+ 'lotf-7':[110,2.01,380,2.1], 'lotf-53':[165,1.498,960,2.6],
+ 'lotf-47':[131,1.2,535,2.3], 'lotf-9':[123,1.5,640,1.8],
+ 'lotf-32':[220,2.007,1200,1.9], 'lotf-12':[98,2.5,240,2.2],
+ 'lotf-18':[185,1.33,715,2.3], 'lotf-49':[110,1.2,315,2.7],
+ 'lotf-28':[175,1.5,490,2], 'lotf-34':[196,2.012,1050,1.6],
+ 'lotf-20':[165,1.25,510,1.7], 'lotf-24':[247,1.5,1360,1.9],
+ estatua:[147,2.5,700,2.7],basilica:[131,1.5,415,2.8],
+ monasterio:[175,2.02,690,2.8],santuario:[220,1.25,960,2.6],
+ caballero:[123,2.002,470,2],catedral:[98,1.5,360,3]
+};
+const voice=a=>timbres[a.id]||[147,1.5,500,2];
+function chime(key,a){
+ if(!sound||(dialog.open&&silentPreview))return;
  try{
   audio??=new (window.AudioContext||window.webkitAudioContext)();
   if(audio.state==='suspended')audio.resume();
   const t=audio.currentTime;
-  if(bus)bus.gain.setTargetAtTime(0,t,.012);
+  if(bus)bus.gain.setTargetAtTime(0,t,.035);
   bus=audio.createGain();bus.connect(audio.destination);
-  const melody=notes[key]||notes.nav;
-  melody.forEach((hz,i)=>{
-   const start=t+i*.105,span=key==='off'?.32:1.2;
-   for(const [ratio,level] of [[.5,.026],[.25,.013],[1.001,.004]]){
-    const o=audio.createOscillator(),g=audio.createGain();
-    o.frequency.value=hz*ratio;
-    g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(level,start+.046);
-    g.gain.exponentialRampToValueAtTime(.0001,start+span);
-    o.connect(g).connect(bus);o.start(start);o.stop(start+span+.02)
-   }
-  })
+  const tune=notes[key]||notes.nav;
+  const [f,ratio,color,duration]=a?voice(a):[tune[0]*.53,tune.length>1?tune[1]/tune[0]:2,620,key==='off'?.35:.79];
+  const attack=a?.185:.036;
+  for(const [pitch,weight,delay] of [[1,1,0],[ratio,.41,attack*.7],[2.003,.12,attack*.3]]){
+   const oscillator=audio.createOscillator(),vol=audio.createGain(),start=t+delay;
+   oscillator.frequency.value=f*pitch;
+   vol.gain.setValueAtTime(0,start);
+   vol.gain.linearRampToValueAtTime(weight*(a?.008:.012),start+attack);
+   vol.gain.exponentialRampToValueAtTime(.00001,start+duration);
+   oscillator.connect(vol).connect(bus);oscillator.start(start);oscillator.stop(start+duration+.02)
+  }
+  if(a){
+   const grain=audio.createBufferSource(),filter=audio.createBiquadFilter(),level=audio.createGain();
+   grain.buffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*duration),audio.sampleRate);
+   let data=grain.buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+   filter.type='bandpass';filter.frequency.value=color;filter.Q.value=2;
+   level.gain.setValueAtTime(0,t);level.gain.linearRampToValueAtTime(.013,t+.23);
+   level.gain.exponentialRampToValueAtTime(.00001,t+duration);
+   grain.connect(filter).connect(level).connect(bus);grain.start()
+  }
  }catch{sound=false;audioLabel();toast('Sonido no disponible en este navegador')}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 }
 audioLabel();
 $('audio').onclick=()=>{
@@ -88,7 +132,7 @@ $('audio').onclick=()=>{
 };
 document.addEventListener('click',e=>{
  const b=e.target.closest('button,a');if(!b)return;
- const key=b.dataset.filter||({another:'next',backVerse:'previous',pauseVerse:'read',explore:'explore',share:'copy',done:'read',up:'up',download:'download',clear:'reset','empty-action':'reset','nav-favorites':'favorites',exit:'close'})[b.id];
+ if(dialog.open&&silentPreview)return; const key=b.dataset.tone||({another:'next',backVerse:'previous',pauseVerse:'read',explore:'explore',share:'copy',done:'read',up:'up',download:'download',clear:'reset','empty-action':'reset','nav-favorites':'favorites',exit:'close'})[b.id];
  if(key)chime(key);
  else if(b.closest('#social'))chime('social');
  else if(b.matches('a[href^="#historia"]'))chime('story');
@@ -191,7 +235,7 @@ function fragments(){
  for(const a of has){
   const b=document.createElement('button');b.className='soul frame';
   b.innerHTML=icon('star')+'<blockquote>«'+esc(a.fragment)+'»</blockquote><small>'+esc(a.name)+'</small>';
-  b.onclick=()=>openImage(a,has,true);special.querySelector('.souls').append(b)
+  b.onclick=()=>openImage(a,has);special.querySelector('.souls').append(b)
  }
 }
 function daylight(){
@@ -205,12 +249,13 @@ for(let n=0;n<16;n++){
 }
 
 $('order').onchange=()=>{chime('order');render()};
-for(const b of document.querySelectorAll('.filter')){
- const topic=b.dataset.filter;
- const file=artworks.find(a=>a.category===topic)?.file||'basilica.webp';
- const img=new Image();img.alt='';img.src=file;
- b.innerHTML=icon(topic)+'<span>'+topic+'</span>';b.prepend(img)
-}
+
+
+
+
+
+const portals=[['historias','Historias','book','lotf-7'],['mundos','Mundos','globe','lotf-53'],['personajes','Personajes','Personajes','lotf-2'],['reliquias','Reliquias','Todos','lotf-28']];
+document.querySelector('.filters').innerHTML=portals.map(([url,title,k,id])=>'<a href="#'+url+'" class="filter"><img alt="" src="'+esc(artworks.find(a=>a.id===id)?.file||artworks[0].file)+'">'+icon(k)+'<span>'+title+'</span></a>').join('');
 let mode='',game='',query='',category='Todos',visible=[],items=[],index=0;
 const dialog=$('lightbox'),special=$('special');
 let bed;
@@ -222,8 +267,8 @@ function quietBed(){
 function ambience(){
  quietBed();if(!sound||!audio||!dialog.classList.contains('immersed'))return;
  const a=items[index],t=audio.currentTime,gain=audio.createGain(),nodes=[];
- bed={gain,nodes};gain.connect(audio.destination);gain.gain.value=0;gain.gain.setTargetAtTime(.18,t,.65);
- const root={Arquitectura:73.42,Personajes:82.41,Paisajes:98}[a.category]||73.42;
+ bed={gain,nodes};gain.connect(audio.destination);gain.gain.value=0;gain.gain.setTargetAtTime(.105,t,.65);
+ const root=voice(a)[0]/2;
  for(const ratio of [1,1.5,2.002]){
   const o=audio.createOscillator(),vol=audio.createGain(),lfo=audio.createOscillator(),amp=audio.createGain();
   o.frequency.value=root*ratio;lfo.frequency.value=.045*ratio;vol.gain.value=.036;amp.gain.value=.019;
@@ -232,7 +277,7 @@ function ambience(){
  const buf=audio.createBuffer(1,audio.sampleRate*5,audio.sampleRate),d=buf.getChannelData(0);
  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  const wind=audio.createBufferSource(),filter=audio.createBiquadFilter(),vol=audio.createGain();
- wind.buffer=buf;wind.loop=true;filter.type='lowpass';filter.frequency.value=a.category==='Paisajes'?650:310;vol.gain.value=.17;
+ wind.buffer=buf;wind.loop=true;filter.type='lowpass';filter.frequency.value=voice(a)[2];vol.gain.value=.17;
  wind.connect(filter).connect(vol).connect(gain);wind.start();nodes.push(wind)
 }
 let hideTimer;
@@ -243,12 +288,12 @@ function wake(){
 function immerse(on){
  dialog.classList.toggle('immersed',on);wake();
  if(on){
-  discover(items[index]);chime('world');ambience();
-  if(!document.fullscreenElement&&document.documentElement.requestFullscreen)
-   document.documentElement.requestFullscreen().catch(()=>{});
+  discover(items[index]);ambience();
+
+
   $('leave').focus({preventScroll:true})
  }else{
-  quietBed();if(document.fullscreenElement===document.documentElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+  quietBed();
   if(dialog.open)$('contemplate').focus({preventScroll:true})
  }
 }
@@ -259,7 +304,7 @@ $('caption').onclick=()=>{$('whisper').hidden=!$('whisper').hidden;$('caption').
 dialog.addEventListener('pointermove',wake);dialog.addEventListener('pointerdown',wake);
 dialog.addEventListener('focusin',wake);
 dialog.addEventListener('cancel',e=>{if(dialog.classList.contains('immersed')){e.preventDefault();immerse(false)}});
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&dialog.classList.contains('immersed'))immerse(false)});
+
 
 function card(a){
  const el=document.createElement('article');el.className='artwork';
@@ -275,7 +320,7 @@ function render(){
  $('gallery').replaceChildren(...visible.map(card));
  $('result-count').textContent=visible.length+(visible.length===1?' obra':' obras');
  $('clear').hidden=category==='Todos'&&!query;
- document.querySelectorAll('.filter').forEach(b=>{const active=b.dataset.filter===category;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active)});
+
  $('empty').hidden=!!visible.length;
  $('empty-title').textContent='No se encontraron obras';$('empty-desc').textContent='Prueba con otro tema o término de búsqueda.';$('empty-action').textContent='Limpiar filtros';
 }
@@ -283,7 +328,9 @@ function reset(){category='Todos';query='';$('search').value='';render()}
 function show(){
  const a=items[index];visit(a);paint($('applaud'),a);
  $('modal-image').src=a.file;$('modal-image').alt=a.alt;
- $('brief').textContent=a.story?'':'«'+(a.fragment||a.description)+'»';$('brief').hidden=!!a.story;
+ dialog.style.setProperty('--ratio',a.file.startsWith('scene-')?2:16/9);
+ if(!silentPreview)chime('photo',a);
+ $('brief').textContent='«'+(a.fragment||a.description)+'»';$('brief').hidden=false;
  $('whisper').textContent='«'+(a.fragment||a.description)+'»';
  if(dialog.classList.contains('immersed')){discover(a);wake();ambience()}
  $('modal-title').textContent=a.name;$('modal-category').textContent=a.game+' · '+origin(a);
@@ -291,10 +338,15 @@ function show(){
  $('download').href=a.file;$('download').download='UMBRA-'+a.id+'.'+a.file.split('.').pop();
  $('previous').hidden=$('next').hidden=items.length<2;dialog.scrollTop=0
 }
-function openImage(a,all,zen=false){chime('open');items=all;index=items.indexOf(a);show();dialog.showModal();document.body.style.overflow='hidden';if(zen)immerse(true)}
-function step(n){if(items.length>1){chime(n>0?"next":"previous");index=(index+items.length+n)%items.length;show()}}
+let silentPreview=false;
+function openImage(a,all){
+ silentPreview=mode==='fragmentos';items=all;index=items.indexOf(a);
+ $('whisper').hidden=true;$('caption').setAttribute('aria-pressed','false');
+ $('contemplate').hidden=silentPreview;show();dialog.showModal();document.body.style.overflow='hidden'
+}
+function step(n){if(items.length>1){index=(index+items.length+n)%items.length;show()}}
 $('previous').onclick=()=>step(-1);$('next').onclick=()=>step(1);
-$('close-modal').onclick=()=>{chime('close');dialog.close()};
+$('close-modal').onclick=()=>{if(!silentPreview)chime('close');dialog.close()};
 dialog.onclose=()=>{if(dialog.classList.contains('immersed'))immerse(false);document.body.style.overflow='';if(mode==='fragmentos')fragments()};
 dialog.onclick=e=>{if(e.target===dialog&&!dialog.classList.contains('immersed'))$('close-modal').click()};
 dialog.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}};
@@ -302,25 +354,40 @@ let touchX; $('modal-image').ontouchstart=e=>touchX=e.touches[0].clientX;
 $('modal-image').ontouchend=e=>{const dx=e.changedTouches[0].clientX-touchX;if(Math.abs(dx)>55)step(dx<0?1:-1)};
 $('featured').onclick=()=>openImage(featured,artworks);
 const phrases=[
- 'Volví por el camino más largo. Era el único en el que todavía caminábamos juntos.',
- 'Encendí la lámpara al anochecer. Por costumbre, la dejé en tu ventana.',
- 'La casa ya no está. Aun así, al pasar por allí, bajo la voz.',
- 'De aquel invierno solo recuerdo el calor de tus manos.',
- 'Tardé años en olvidar tu voz. Bastó una campana para devolvérmela.'
+ 'La primera vez que vi nevar fue en un reino que ya no existe.',
+ 'Desde el valle parecía una estrella. Hicieron falta tres días para llegar a aquella ventana.',
+ 'En la piedra más alta de la montaña alguien había tallado un pez.',
+ 'Antes de cruzar el puente, me detuve a escuchar el río por última vez.',
+ 'Cuando se disipó la niebla, descubrimos que caminábamos sobre los tejados.'
 ];
+
+
+
+
+
+
 let verse=0;
-let paused=reduced.matches;
+let paused=false,clock;
 function writeVerse(n=0){
  verse=(verse+n+phrases.length)%phrases.length;
  $('verse').textContent='«'+phrases[verse]+'»';
+ if(n&&!reduced.matches)document.querySelector('.verse i').animate([{transform:'rotate(0)'},{transform:'rotate('+90*n+'deg) scale(1.55)',filter:'drop-shadow(0 0 9px #ffd078)',color:'#fff4c1',offset:.42},{transform:'rotate('+180*n+'deg)'}],{duration:1050,easing:'ease-in-out'});
  if(!reduced.matches)$('verse').animate([{opacity:.12,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:680,easing:'ease-out'})
 }
 function pauseLabel(){$('pauseVerse').innerHTML=icon(paused?'play':'pause');$('pauseVerse').setAttribute('aria-label',paused?'Reproducir frases':'Pausar frases')}
-writeVerse();pauseLabel();
-$('pauseVerse').onclick=()=>{paused=!paused;pauseLabel()};
-function manual(n){paused=true;pauseLabel();writeVerse(n)}
+function schedule(){
+ clearInterval(clock);pauseLabel();
+ $('pauseVerse').title=$('pauseVerse').getAttribute('aria-label');
+ if(!paused)clock=setInterval(()=>{if(mode==='inicio'&&!document.hidden&&!dialog.open&&!riddle.open)writeVerse(1)},7200)
+}
+writeVerse();schedule();
+$('pauseVerse').onclick=()=>{paused=!paused;schedule()};
+function manual(n){writeVerse(n);schedule()}
 $('another').onclick=()=>manual(1);$('backVerse').onclick=()=>manual(-1);
-setInterval(()=>{if(!paused&&!document.hidden&&mode==='inicio'&&!dialog.open&&!riddle.open&&!$('verse').parentElement.matches(':hover,:focus-within'))writeVerse(1)},9500);
+
+
+
+
 const riddle=$('riddle');
 let deck=[],target;
 function shuffle(list){
@@ -365,23 +432,82 @@ $('full').onclick=()=>{riddle.close();openImage(target,[target])};
 $('explore').onclick=()=>location.hash='coleccion';
 $('clear').onclick=$('empty-action').onclick=reset;
 $('search').oninput=e=>{query=e.target.value;render()};
-document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{category=b.dataset.filter;render()});
+
 function worlds(){
  special.innerHTML='<p class="section-kicker">ARCHIVO DE MUNDOS</p><h2>Mundos</h2><div class="worlds">'+games.map(g=>{
  const group=artworks.filter(a=>a.game===g);
  return '<a class="world" href="'+routeGame(g)+'"><img src="'+esc(group[0].file)+'" alt=""><span><small>'+origin(group[0])+'</small><h3>'+esc(g)+'</h3>'+group.length+(group.length===1?' obra':' obras')+'</span>'+icon('next')+'</a>'
  }).join('')+'</div>'
 }
+let theme='Todas';
+const moods={'Exploración':['lotf-2','caballero'],'Misterio':['estatua','santuario'],'Memoria':['lotf-42','monasterio'],'Lo sagrado':['basilica','catedral']};
+const matchesTheme=a=>theme==='Todas'||(Object.keys(moods).find(k=>moods[k].includes(a.id))||'Exploración')===theme;
+function themes(){
+ const last=stories.find(a=>a.id===get('lastStory',''));
+ return (last?'<a class="reading resume" href="'+routeStory(last)+'">'+icon('book')+' Última lectura · '+esc(last.name)+'</a>':'')+
+ '<div class="themes" role="group" aria-label="Temática de los relatos">'+['Todas',...Object.keys(moods)].map((k,i)=>'<button data-theme="'+k+'" data-tone="story" aria-pressed="'+(theme===k)+'">'+icon(['Todos','Paisajes','star','book','Arquitectura'][i])+k+'</button>').join('')+'</div>'
+}
+const fromId=id=>artworks.find(a=>a.id===id);
+function heading(title,desc){
+ special.innerHTML='<a href="#coleccion" class="reading">'+icon('prev')+' Colección</a><h2>'+title+'</h2><p class="progress">'+desc+'</p>'
+}
+function portrait(a,title,body,pool){
+ const row=document.createElement('article');row.className='portrait frame';
+ row.innerHTML='<button aria-label="Ver '+esc(title)+'"><img loading="lazy" alt="'+esc(a.alt)+'" src="'+esc(a.file)+'">'+icon('expand')+'</button><div><small>'+esc(a.game)+'</small><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p></div>';
+ row.querySelector('button').onclick=()=>openImage(a,pool);
+ special.append(row)
+}
+const faces=[
+ ['lotf-2','El cartógrafo de ceniza','Aprendió a dibujar montañas con el carbón de las hogueras. En sus mapas hay un punto blanco por cada sitio donde se detuvo a mirar el cielo.'],
+ ['lotf-9','El guardián del paso','Se ganó la espada escoltando caravanas. Ahora espera junto al desfiladero para indicar a los recién llegados qué tablones del puente todavía aguantan.'],
+ ['estatua','La guardiana de las raíces','Antes de que el bosque cubriera el altar, guardó bajo la lengua la última semilla del valle. La primera raíz le abrió una sonrisa.'],
+ ['caballero','El último peregrino','Lleva una campana sin badajo entre sus pocas pertenencias. Al cruzar la frontera de cada reino, la llena de agua y se la ofrece al primer animal del camino.']
+];
+function people(){
+ heading('Personajes','Retratos imaginados por UMBRA a partir de cada mundo.');
+ for(const g of games){
+ const group=faces.filter(([id])=>fromId(id)?.game===g);
+ if(!group.length)continue;
+ special.insertAdjacentHTML('beforeend','<h3 class="group"><a href="'+routeGame(g)+'">'+esc(g)+icon('next')+'</a></h3>');
+ for(const [id,title,text] of group)portrait(fromId(id),title,text,group.map(r=>fromId(r[0])))
+ }}
+function relics(){
+ heading('Reliquias','Pequeñas leyendas originales sobre objetos que sobrevivieron a sus dueños.');
+ const relic=[['lotf-24','La fuente de las manos','El agua dejó de correr hace siglos. Al amanecer todavía se forman gotas en la punta de los dedos.'],['lotf-28','El disco del custodio','Los mineros aprendían a distinguir el mediodía por la sombra que la llama trazaba en su relieve.'],['lotf-12','La vela del fondo','Cada viajero enciende una vela con la llama de la anterior. Nadie recuerda quién bajó primero.']];
+ for(const [id,name,text] of relic)portrait(fromId(id),name,text,relic.map(r=>fromId(r[0])))
+}
+function walks(){
+ heading('Rutas','Tres paradas por camino. Abre la primera imagen y avanza con las flechas o desliza el dedo.');
+ for(const [name,ids] of [['De la lluvia al eclipse',['lotf-34','lotf-32','lotf-42']],['El fuego bajo la piedra',['lotf-12','lotf-28','lotf-7']],['Donde nace la niebla',['monasterio','santuario','basilica']]]){
+ const pool=ids.map(fromId);
+ special.insertAdjacentHTML('beforeend','<h3 class="group">'+name+'</h3>');
+ const grid=document.createElement('div');grid.className='gallery';
+ pool.forEach((a,i)=>{const el=card(a);el.querySelectorAll('.art-image,h3 button').forEach(b=>b.onclick=()=>openImage(a,pool));el.querySelector('h3 button').textContent='0'+(i+1)+' · '+a.name;grid.append(el)});
+ special.append(grid)
+ }}
+function echoes(){
+ heading('Ecos','Frases de la portada para llevar contigo. Elige una para copiarla.');
+ const grid=document.createElement('div');grid.className='souls';
+ for(const t of phrases){
+ const b=document.createElement('button');b.className='soul frame';b.dataset.tone='copy';
+ b.innerHTML=icon('star')+'<blockquote>«'+esc(t)+'»</blockquote><small>Copiar frase</small>';
+ b.onclick=async()=>{try{await navigator.clipboard.writeText(t);b.querySelector('small').textContent='Copiada ✓';setTimeout(()=>b.querySelector('small').textContent='Copiar frase',2000)}catch{prompt('Copia la frase',t)}};
+ grid.append(b)
+ }special.append(grid)
+}
+const extras={personajes:people,reliquias:relics,rutas:walks,ecos:echoes};
+
 function library(){
- special.innerHTML='<p class="section-kicker">RELATOS ORIGINALES · UMBRA</p><h2>Historias del archivo</h2><p class="progress">'+stories.filter(a=>seen.has(a.id)).length+' de '+stories.length+' leídas en este navegador</p>'+games.map(g=>{
- const group=stories.filter(a=>a.game===g);
+ special.innerHTML='<p class="section-kicker">RELATOS ORIGINALES · UMBRA</p><h2>Historias del archivo</h2><p class="progress">'+stories.filter(a=>seen.has(a.id)).length+' de '+stories.length+' leídas en este navegador</p>'+themes()+games.map(g=>{
+ const group=stories.filter(a=>a.game===g&&matchesTheme(a));
  return group.length?'<h3 class="group"><a href="'+routeGame(g)+'">'+esc(g)+icon('next')+'</a></h3>'+group.map(a=>'<a class="tale" href="'+routeStory(a)+'"><img alt="" src="'+esc(a.file)+'"><div><h3>'+esc(a.name)+'</h3><p>'+esc(a.description)+'</p><small>'+(seen.has(a.id)?'Leída':'Leer historia')+'</small></div>'+icon('next')+'</a>').join(''):''
  }).join('')
+ special.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{theme=b.dataset.theme;library();special.querySelector('[aria-pressed=true]').focus({preventScroll:true})})
 }
 function reader(a){
- const next=stories[(stories.indexOf(a)+1)%stories.length];
- special.innerHTML='<div class="reader"><a class="reading" href="#historias">'+icon('prev')+' Todas las historias</a><button class="panorama" aria-label="Contemplar imagen completa"><img src="'+esc(a.file)+'" alt="'+esc(a.alt)+'">'+icon('expand')+'</button><div class="prose frame"><a class="section-kicker" href="'+routeGame(a.game)+'">'+esc(a.game)+'</a><h2>'+esc(a.name)+'</h2><div class="byline">Relato original de UMBRA · '+origin(a)+'</div><div tabindex="0" role="region" aria-label="Texto del relato" id="scrollStory">'+a.story.split(/\n+/).map(p=>'<p>'+esc(p)+'</p>').join('')+'</div><div id="endStar">'+icon('star')+'<span></span></div><div class="tail"><button class="text-button" id="share">'+icon('link')+' Copiar enlace</button><button class="secondary" id="done"></button></div><a class="more" href="'+routeStory(next)+'"><small>SIGUIENTE HISTORIA</small><h3>'+esc(next.name)+' '+icon('next')+'</h3></a></div></div>';
- special.querySelector('.panorama').onclick=()=>openImage(a,[a],true);
+ const pool=stories.filter(matchesTheme),seq=pool.includes(a)?pool:stories,next=seq[(seq.indexOf(a)+1)%seq.length];put('lastStory',a.id);
+ special.innerHTML='<div class="reader"><a class="reading" href="#historias">'+icon('prev')+' Volver a Historias</a><button class="panorama" aria-label="Ampliar imagen"><img src="'+esc(a.file)+'" alt="'+esc(a.alt)+'">'+icon('expand')+'</button><div class="prose frame"><a class="section-kicker" href="'+routeGame(a.game)+'">'+esc(a.game)+'</a><h2>'+esc(a.name)+'</h2><div class="byline">Relato original de UMBRA · '+origin(a)+'</div><div tabindex="0" role="region" aria-label="Texto del relato" id="scrollStory">'+a.story.split(/\n+/).map(p=>'<p>'+esc(p)+'</p>').join('')+'</div><div id="endStar">'+icon('star')+'<span></span></div><div class="tail"><button class="text-button" id="share">'+icon('link')+' Copiar enlace</button><button class="secondary" id="done"></button></div><a class="more" href="'+routeStory(next)+'"><small>SIGUIENTE HISTORIA</small><h3>'+esc(next.name)+' '+icon('next')+'</h3></a></div></div>';
+ special.querySelector('.panorama').onclick=()=>openImage(a,[a]);
  const pane=$('scrollStory'),star=$('endStar');
  function progress(){
   const range=pane.scrollHeight-pane.clientHeight,ratio=range?Math.min(1,pane.scrollTop/range):1;
@@ -400,12 +526,12 @@ function route(first=false){
  let [page,key]=location.hash.slice(1).split('/');try{key=decodeURIComponent(key||'')}catch{key=''}
  if(page==='favoritos')page='coleccion';mode=page||'inicio';game=mode==='mundo'&&games.includes(key)?key:'';
  const a=stories.find(a=>a.id===key);
- const standalone=mode==='fragmentos'||mode==='mundos'||mode==='historias'||(mode==='historia'&&a);
+ const standalone=Object.hasOwn(extras,mode)||mode==='fragmentos'||mode==='mundos'||mode==='historias'||(mode==='historia'&&a);
  $('letter').hidden=$('inicio').hidden=mode!=='inicio';special.hidden=!standalone;
  $('coleccion').hidden=!!standalone||mode==='inicio';
- fragmentsNav();
+ fragmentsNav(); if(!['historia','historias'].includes(mode))theme='Todas';
  document.querySelectorAll('nav a').forEach(b=>b.classList.toggle('selected',b.hash==='#'+(game?'mundos':mode==='historia'?'historias':mode)));
- if(mode==='fragmentos')fragments();else if(mode==='mundos')worlds();else if(mode==='historias')library();else if(mode==='historia'&&a)reader(a);
+ if(Object.hasOwn(extras,mode))extras[mode]();else if(mode==='fragmentos')fragments();else if(mode==='mundos')worlds();else if(mode==='historias')library();else if(mode==='historia'&&a)reader(a);
  else{
  $('section-title').textContent=game||'La colección';
  $('kicker').innerHTML=game?'<a href="#mundos">‹ TODOS LOS MUNDOS</a>':'EXPLORA EL ARCHIVO';
