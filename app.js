@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const glyphs={
+ approve:'M3 10h4v11H3ZM7 11q5-4 5-9 4 0 3 6h4q3 0 2 4l-2 7q-.5 2-3 2H7Z',
  gallery:'M3 5h18v15H3zM3 17l6-6 4 4 3-3 5 5M16 8a1 1 0 1 0 .1 0',
  globe:'M12 2a10 10 0 1 1-.01 0M2 12h20M12 2q-9 10 0 20 9-10 0-20Z',
  up:'M12 21V4m-7 8 7-9 7 9M8 17l4-4 4 4',
@@ -157,6 +158,7 @@ function step(n){if(items.length>1){chime(n>0?"next":"previous");index=(index+it
 $('previous').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('close-modal').onclick=()=>{chime('close');dialog.close()};$('modal-favorite').onclick=()=>toggle(items[index]);
 dialog.onclose=()=>{
+ ++likesRequest;
  document.body.style.overflow='';
  if(!$('coleccion').hidden){
   const focused=document.activeElement.closest('.artwork');
@@ -270,11 +272,12 @@ function route(first=false){
 window.onhashchange=()=>route();
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&a.hash===location.hash){e.preventDefault();route()}});
 // Los favoritos son privados. Solo se habilitan reacciones con un servicio configurado.
-const likesConfig={url:'',key:''};
+const likesConfig={url:'https://ijtfftzdpmijpxfygdtz.supabase.co',key:'sb_publishable_krSz-gD34mbClH3GtZ4rOw_CXmPj0nx'};
 let likesRequest=0;
 async function syncLikes(a,change=false){
  const b=$('applaud'),seq=++likesRequest;
- b.hidden=true;
+ if(!change)b.hidden=true;
+ b.disabled=true;
  if(!likesConfig.url||!likesConfig.key||!crypto.randomUUID)return;
  try{
   const storageKey='umbra-vote-'+a.id;
@@ -289,10 +292,16 @@ async function syncLikes(a,change=false){
   const data=await response.json();
   if(seq!==likesRequest)return;
   b.setAttribute('aria-pressed',String(data.mio));
-  b.innerHTML=icon('heart',data.mio)+' Me gusta · '+Number(data.total);
+  b.innerHTML=icon('approve',data.mio)+' Me gusta · '+Number(data.total);
+  b.title=data.mio?'Retirar mi reacción pública':'Dar un me gusta público';
+  b.setAttribute('aria-label',b.title+' · '+data.total);
+  b.disabled=false;
   b.hidden=false;
   b.onclick=()=>{chime(data.mio?'remove':'save');syncLikes(a,true)};
- }catch{if(seq===likesRequest)toast('Reacciones no disponibles. Vuelve a abrir la foto para reintentar.')}
+ }catch{if(seq===likesRequest){b.hidden=true;toast('Reacciones no disponibles. Vuelve a abrir la foto para reintentar.')}}
 }
 
+window.addEventListener('focus',()=>{
+ if(dialog.open&&!$('applaud').disabled)syncLikes(items[index])
+});
 route(true)
